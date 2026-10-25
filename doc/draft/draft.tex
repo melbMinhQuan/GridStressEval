@@ -1,0 +1,90 @@
+% Draft of the model with two customer types (normal, heavy): paper Sec. III condensed, plus transformer and phases.
+% Build (from doc/draft):  latexmk -pdf draft.tex
+% network.pdf is rendered from network.mmd (command at the top of that file).
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\Oviol}{O_{\mathrm{viol}}}
+\newcommand{\Osoak}{O_{\mathrm{soak}}}
+\newcommand{\Np}{N_{\phi}}
+\newcommand{\what}[1]{\par\textit{#1}}   % one-line description of the next formula
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{Draft: transformer, phases and free windows (two customer types)}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\textbf{Network.} One transformer feeds one circuit of $N$ customers over 3 phases, $\Np=N/3$ on each phase. \textbf{Customers:} \emph{normal} (current $I_S$) or \emph{heavy} (current $I_H$ inside its
+free window, $I_S$ outside), heavy with probability $p$, independently.
+
+% ======================================================================================================
+\section{Notation}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Meaning & Value\\
+\midrule
+$N$, $\Np=N/3$ & customers per transformer, per phase & TBD\\
+$p$ & probability that a customer is heavy & TBD\\
+$I_S$, $I_H$ & current of a normal customer; of a heavy one in its window & 20 A, 100 A\\
+$\Delta=I_H-I_S$ & extra current of a heavy customer & 80 A\\
+$V$ & phase voltage & 240 V\\
+$T=S_X/(3V)$ & limit of each phase of the transformer ($S_X$: rating) & TBD\\
+$K$ & number of free windows & 1 or 3\\
+$\mathcal I_{k,s}$ & window $k$ of season $s$ (3 h) & \\
+$X_d(t)$, $\bar X_s(t)$ & rooftop PV: day $d$, mean of season $s$ & AEMO 2025\\
+$u$ & uptake: share of phases on the tariff & 13\%\\
+$N_{\mathrm{VIC}}$ & Victorian customers & $2.9\times10^{6}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================================================
+\section{Paper model (Sec.~III, condensed)}
+\begin{gather}
+w(n)=\binom{\Np}{n}p^{n}(1-p)^{\Np-n},\qquad \sum_k l_k=n,\\
+A_s(t)=\Np I_S+\Delta\sum_{k:\,t\in\mathcal I_{k,s}}l_k ,\\
+L_s(t)=u\,\frac{N_{\mathrm{VIC}}}{\Np}\sum_{n}w(n)\,V A_s(t),\\
+\Oviol=\sum_{n:\ \max_{s,t}A_s(t)>T}w(n),\qquad
+\Osoak=\frac{\sum_d\sum_{t\in\text{windows}}\min\bigl(L(t),X_d(t)\bigr)}{\sum_d\sum_{t\in 08\text{--}16}X_d(t)}.
+\end{gather}
+
+% ======================================================================================================
+\section{Transformer and phases (new)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{network.pdf}
+\caption{One transformer, one circuit, three phases. Each phase has $\Np$ customers and current $\le T$.}
+\end{figure}
+
+$n_\phi$ heavy customers on phase $\phi\in\{a,b,c\}$ as connected, $n=n_a+n_b+n_c$.
+
+\subsection{Phase change}
+\begin{align}
+\text{one window:}\quad & \Np I_S+\Delta\,\max_\phi n_\phi\ >\ T\ \ge\ \Np I_S+\Delta\,\lceil n/3\rceil,\\
+\text{three windows:}\quad & \Np I_S+\Delta\,\max_\phi\lceil n_\phi/2\rceil\ >\ T\ \ge\ \Np I_S+\Delta\,\lceil n/6\rceil,
+\end{align}
+\begin{equation}
+P(\text{phase change})=\sum_{(n_a,n_b,n_c)\ \text{meeting the condition}}\ \prod_{\phi}\binom{\Np}{n_\phi}p^{n_\phi}(1-p)^{\Np-n_\phi}.
+\end{equation}
+
+\subsection{Transformer upgrade}
+\begin{align}
+\text{one window:}\quad & \Np I_S+\Delta\,\lceil n/3\rceil\ >\ T,\\
+\text{three windows:}\quad & \Np I_S+\Delta\,\lceil n/6\rceil\ >\ T,
+\end{align}
+\begin{equation}
+P(\text{upgrade})=\sum_{n\ \text{meeting the condition}}\binom{N}{n}p^{n}(1-p)^{N-n}.
+\end{equation}
+
+\end{document}

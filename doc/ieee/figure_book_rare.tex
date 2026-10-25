@@ -1,0 +1,230 @@
+% Figure book, rare-event regime: heavy customers are rare. Same model as figure_book.tex, realistic shares.
+% Figures and numbers: python -m play.run_draft_figures; python -m play.run_rare_figures (from the repo root).
+% Build (from doc/ieee):  pdflatex figure_book_rare.tex (twice)
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures_rare/}}
+\input{../draft/figures/numbers.tex}
+\input{figures_rare/numbers.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcounter{fignum}
+\newcommand{\entry}[6]{%
+  \refstepcounter{fignum}
+  \subsection*{Figure \thefignum. #1}
+  \begin{center}\includegraphics[width=#3\linewidth]{#2}\end{center}
+  \textbf{Shows.} #4\par
+  \textbf{Idea.} #5\par
+  \textbf{Assumptions.} #6\par}
+
+\title{Figure book, rare-event regime: one free window against three}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\textbf{Why a new regime.} The earlier figures used the original paper's mix: 30\% of customers flexible, swept up to
+50\%. That made almost every transformer overload with one window, which is not realistic. As in the original
+proposal, heavy customers are rare: a phase carries one heavy customer but not two, and problems should be rare too.
+The model is unchanged; only its inputs change:
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+Parameter & Value & Why\\
+\midrule
+customers per phase & \RNPhi{} (\RNCirc{} per transformer) & the original proposal's 20--33 per phase\\
+spare capacity per phase, cloudy midday & \RSpare~A & one heavy customer and one EV fit; two heavy customers do not\\
+moderate customer & one EV charger, +\REV~A & 7.4~kW, the usual single-phase home charger\\
+heavy customer & two chargers, +\RHeavy~A & the proposal's ``heavy hitter''\\
+EV share; heavy share & \RBaseEV\% (to 10\%); \RBaseHeavy\% (0.1--1\%) & about today's home chargers, rising; the proposal's
+range\\
+local PV per phase at the 2025 peak & \RIPV~A & \PVShare\% of customers with \PVkW~kW, as before\\
+uptake (soak only) & \RUptake\% & the paper's rule: the one-window load peaks at the mean midday PV\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What changes.} At the baseline (cloudy day, no PV):
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Earlier regime (paper's mix)} & \multicolumn{2}{c}{Rare regime}\\
+& one window & three windows & one window & three windows\\
+\midrule
+transformers needing action & \OverOne\% & \OverThree\% & \RActOne\% & \RActThree\%\\
+transformers needing an upgrade & \UpOne\% & \UpThree\% & \RUpOne\% & \RUpThree\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+Problems are now rare, as expected, and three windows still remove almost all of them (\RFactor{} times fewer).
+\textbf{Reading the figures.} Probabilities are shown as ``1 in $N$ transformers'' on a log axis that is upside down:
+rarer is higher (or further right), so the better design sits on top. At the baseline:
+\begin{itemize}
+\item \textbf{one window:} \RActOneN{} transformers needs a phase change or upgrade, and \RUpOneN{} needs an upgrade;
+\item \textbf{three windows:} \RActThreeN{} needs action, and \RUpThreeN{} needs an upgrade.
+\end{itemize}
+
+\section*{Main findings}
+\begin{enumerate}
+\item \textbf{Fewer interventions.} At the baseline, \RActOneN{} transformers needs action with one window, against
+      \RActThreeN{} with three. Over the range, three windows need \RFactorMin--\RFactorMax{} times fewer
+      interventions, and the rarer the heavy customers, the bigger the factor (Figs.~1--2). The original proposal's
+      table showed 10--166 times.
+\item \textbf{More room for EV growth.} Three windows can absorb about \RHostFactor{} times the EV uptake before 5\%
+      of transformers need action (\RHostThree\% against \RHostOne\% of customers, Fig.~3). They are worth doubling
+      the spare capacity (Fig.~4), and the result holds for every circuit size and spare capacity tested (Fig.~5).
+\item \textbf{Robust to behaviour and solar.} With 2025 PV, one window improves (\RActOnePV\%) but three windows stay
+      \RFactorPV{} times lower (\RActThreePV\%, Fig.~7). They also stay far ahead when customers use their loads on
+      only some days (Fig.~6).
+\item \textbf{Phase data matters.} With phase data the DNSP needs action on \RActThree\% of transformers, without it
+      on \RRuleCircuit\%, and under free choice on \RRuleChoice\% (Fig.~9).
+\item \textbf{Benefits kept.} Soak rises from \RSoakOne\% to \RSoakThree\%, and \RKept\% of customers keep today's
+      window (Figs.~10--11).
+\item \textbf{Alternatives.} A cap of \RCapSafe~kW per customer is as safe as three windows. It soaks only
+      \RCapSoak\%, and two-EV homes lose free charging. Cancelled days would need \RDaysMatch{} per year to match three
+      windows. Among 3-hour designs nothing beats the proposal (Figs.~12--13).
+\end{enumerate}
+
+% ======================================================================================================
+\section{The main comparison}
+
+\entry{Transformers needing action and upgrades against the heavy share}{fig_rare_steps}{0.88}
+{At \RBaseEV\% EV share and \RBaseHeavy\% heavy customers (dots):
+\begin{itemize}
+\item one window: \RActOneN{} transformers needs action (a phase change or upgrade), \RActOne\%; \RUpOneN{} needs an
+      upgrade;
+\item three windows: \RActThreeN{} needs action, \RActThree\%; \RUpThreeN{} needs an upgrade.
+\end{itemize}
+Three windows sit an order of magnitude or more higher (rarer) for every heavy share of 0.1--1\% and EV share of
+2--10\%.}
+{The same exact model: lowest peak per phase, balanced peak over phase splits. The heavy share is on a log axis over
+the original proposal's range, with one curve per EV share.}
+{The all-on cloudy day is the planning worst case, relaxed in Figs.~6--8. Phases are random at connection, and a phase
+change re-splits the customers. The limit is the transformer's, at \RSpare~A of spare capacity per phase.}
+
+\entry{How many times fewer interventions}{fig_rare_factor}{0.62}
+{Three windows need \RFactorMin--\RFactorMax{} times fewer interventions. The factor falls below 10 only when 10\% of
+customers have EV chargers. The rarer the heavy customers, the bigger the factor, because three windows need one more
+coincidence before anything goes wrong.}
+{The ratio of the exact probabilities in Fig.~1.}
+{As in Fig.~1.}
+
+\entry{As EV charging grows}{fig_rare_growth}{0.66}
+{One window reaches \RRisk{} transformers needing action at \RHostOne\% EV share, about today's level. Three windows
+reach it at \RHostThree\%, about \RHostFactor{} times the EV uptake. At 10\% EV share:
+\begin{itemize}
+\item one window needs action on \RActOneTen\% of transformers and an upgrade on \RUpOneTen\%;
+\item three windows need action on \RActThreeTen\% and an upgrade on \RUpThreeTen\%.
+\end{itemize}}
+{The EV share is swept with the heavy share fixed at \RBaseHeavy\%.}
+{EV share stands in for growth over time. The 5\% level is illustrative.}
+
+% ======================================================================================================
+\section{Robustness}
+
+\entry{Spare capacity}{fig_rare_capacity}{0.62}
+{One window needs \RMatch~A of spare capacity per phase to match three windows at \RSpare~A, about twice as much.}
+{The phase limit is varied; the probabilities step every \REV~A, one charger.}
+{Spare capacity is the main unknown, which only DNSP data can settle. This figure and the next show how the result
+depends on it.}
+
+\entry{Circuit size and spare capacity}{fig_rare_sensitivity}{0.88}
+{For 10--60 customers per phase and 50--300~A of spare capacity, three windows always need fewer interventions. Each
+cell gives $N$ in ``1 in $N$ transformers'' (darker = more often); the baseline is outlined.}
+{The model, with customers per phase and spare capacity as inputs.}
+{The mix is fixed at the baseline. Large phases with little spare capacity are where one window fails most.}
+
+\entry{Customers who use their loads only on some days}{fig_rare_behaviour}{0.66}
+{Each flexible customer uses its load on a share $q$ of days, with 2025 PV. At $q=0.5$:
+\begin{itemize}
+\item at \RBaseEV\% EV share, one window needs action on \RQOne\% of transformers, and three windows on less than the
+      Monte Carlo can resolve;
+\item at 10\% EV share, one window \RQOneTen\% and three windows \RQThreeTen\%.
+\end{itemize}}
+{Exact daily probabilities per phase, with PV at the weakest moment of the windows. The DNSP acts when the expected
+days over the limit exceed \Tolerated{} a year. Monte Carlo over \RSamplesQ{} transformers for each point.}
+{Customers and days are independent. Correlated use pushes towards $q=1$, the worst case.}
+
+\entry{Rooftop PV}{fig_rare_pv}{0.66}
+{With 2025 PV, one window improves from \RActOneN{} to \RActOnePVN{} transformers needing action: on the 11th
+cloudiest day the midday window still has \RPVOne~A of PV, more than one charger (\REV~A). Three windows do not change
+(\RActThreePVN), because their relief windows reach into the shoulders, where the same day leaves only \RPVThree~A.
+Three windows are still \RFactorPV{} times rarer.}
+{The limit becomes \RLimitOne~A (one window) or \RLimitThree~A (three windows): the PV of the 11th cloudiest day at the
+weakest moment of the windows.}
+{\PVShare\% of customers have \PVkW~kW at the 2025 maximum of the state's PV (generous), the same on every phase.}
+
+\entry{Cloudy days}{fig_rare_cloudy}{0.88}
+{Overloads come from cloudy days. To match three windows, one window would have to tolerate, or cancel free power on,
+\RDaysMatch{} more days a year.}
+{A duration curve of the weakest window PV, and the effective limit for each number of tolerated days.}
+{As in Fig.~7.}
+
+% ======================================================================================================
+\section{Implementation and validation}
+
+\entry{How the windows are assigned}{fig_rare_rules}{0.82}
+{At the baseline, the transformers needing action are:
+\begin{itemize}
+\item \RActThreeN{} with the DNSP assigning windows with phase data (exact \RActThree\%; Monte Carlo \RRulePhase\%);
+\item \RRuleCircuitN{} without phase data;
+\item \RRuleCoinN{} with a random relief window;
+\item \RRuleChoiceN{} when customers choose;
+\item \RRuleOneN{} with one window.
+\end{itemize}
+Knowing customers' phases is worth about \RPhaseValue{} times in this regime.}
+{A Monte Carlo of \RSamples{} transformers per point. The exact lines match the markers, and heaviest-first placement
+reaches the exact optimum (checked).}
+{Smart-meter voltage data can identify phases, so the proposal should include phase identification.}
+
+% ======================================================================================================
+\section{Benefits retained}
+
+\entry{Solar soak by season}{fig_rare_soak}{0.62}
+{Three windows soak \RSoakThree\% of the rooftop PV over the year, against \RSoakOne\%, and more in every season.}
+{The paper's soak, with the new mix and the uptake recalibrated by the paper's rule (\RUptake\%).}
+{Soak counts all tariff load while a window is open, as in the paper.}
+
+\entry{Soak and unchanged customers against the EV share}{fig_rare_benefits}{0.88}
+{The soak gain holds at every EV share. \RKept\% of customers keep today's window at \RBaseEV\% EV share, and
+\RKeptTen\% at 10\%. Two windows soak the same (\RSoakTwo\%) but change every customer's window.}
+{The paper's allocation (lowest overload, then most soak) per phase.}
+{As in Fig.~10.}
+
+% ======================================================================================================
+\section{Alternatives}
+
+\entry{Other policies}{fig_rare_policies}{0.88}
+{A cap of \RCapSafe~kW per customer is as safe as three windows. It costs little soak (\RCapSoak\% against
+\RPolSoakOne\%) because heavy customers are rare, but the soak stays at the one-window level, far below three windows
+(\RPolSoakThree\%), and two-EV homes lose free charging. Cancelling free power on the cloudiest days needs
+\RDaysMatch{} days a year to match three windows, and loses soak.}
+{The same model with capped currents, or with the cancelled days added to the tolerated ones (2025 PV). Rarer
+interventions are to the right, so the best place to be is top right.}
+{Customers keep their draw under the cap. The DNSP knows the cloudiest days in advance.}
+
+\entry{More windows}{fig_rare_windows}{0.62}
+{The EV share hosted at 5\% of transformers needing action is \RWinOne\%, \RWinTwo\%, \RWinThree\% and \RWinFour\% for
+one to four non-overlapping windows. Only two 3-hour windows fit in 08:00--16:00, and the proposal uses both.}
+{A closed form for $B$ non-overlapping windows, checked against the exact model for $B=1,2$.}
+{Shorter windows give fewer free hours; that is not modelled.}
+
+% ======================================================================================================
+\section*{What is still open}
+\begin{enumerate}
+\item \textbf{The spare capacity per phase} (100~A) and the shares are assumptions until a DNSP shares data.
+      Figs.~4--5 show how the results depend on them.
+\item \textbf{Voltage and unbalance} are not modelled; a per-feeder voltage check is the next step.
+\item \textbf{A cap combined with three windows} could be as safe as either and soak like three windows. It is worth a
+      check if the committee asks about caps.
+\end{enumerate}
+
+\end{document}

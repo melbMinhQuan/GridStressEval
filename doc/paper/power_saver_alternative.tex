@@ -1,0 +1,371 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{textcomp}
+\graphicspath{{figures/}}
+\input{figures/numbers.tex}
+
+\newcommand{\Oviol}{O_{\mathrm{viol}}}
+\newcommand{\Osoak}{O_{\mathrm{soak}}}
+\newcommand{\bn}{\boldsymbol{n}}
+\newcommand{\ba}{\boldsymbol{a}}
+\newcommand{\tabnote}[1]{\par\vspace{2pt}\parbox{\linewidth}{\footnotesize #1}}
+\setcounter{dbltopnumber}{2}                % two page-width figures may share a page
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.8}
+
+\begin{document}
+
+\title{Reducing the\\ Network Cost of Midday Solar-Soak Tariffs}
+
+\author{Lachlan Andrew, Minh Quan Nguyen, and Reza Razzaghi}
+
+\maketitle
+
+\begin{abstract}
+Since 1 October 2026, the Victorian Government's Midday Power Saver has allowed households to use electricity
+free of charge from 11:00 to 14:00, with the aim of shifting demand into the hours of abundant rooftop solar
+generation. However, the plan concentrates electricity use into the same three hours, creating coincident peaks
+that can overload low-voltage circuits and push voltages out of limits, especially on overcast days, when local
+solar offsets little of the demand. Circuits that overload must then be rephased or reinforced at considerable
+cost. This paper proposes a minimal and cheaper alternative: keep the existing free window as the default, and allow the
+distribution network service provider (DNSP) to switch a
+small number of customers on congested circuits to one of two non-overlapping relief windows, with no need for
+network augmentation. To evaluate the scheme, each circuit is modelled with three classes of customer, and every
+allocation of customers to windows is scored by two objectives: the share of circuits that overload and the
+share of rooftop solar generation that the tariff load absorbs. A case study of Victoria in 2025, using AEMO
+rooftop PV and demand data, shows that three windows reduce the share of overloaded circuits in an all-on stress
+case from \OverloadOne\% to \OverloadThree\%, about \UpgradesAvoided{} of the \CircuitsPlan{} tariff circuits,
+and let circuits host about \CapFactor{} times as many flexible customers at the same risk, while soaking about
+\SoakGainPct\% more rooftop solar.
+\end{abstract}
+
+\begin{IEEEkeywords}
+\end{IEEEkeywords}
+
+% ======================================================================================================
+\section{Introduction}
+
+Rooftop photovoltaic (PV) systems now supply a large share of daytime demand in Australia's National
+Electricity Market, and governments have begun to facilitate free midday electricity so that this energy is used
+rather than curtailed. The federal Solar Sharer Offer (SSO), available since 1~July~2026 in New South Wales,
+South-East Queensland and South Australia, is an opt-in standing offer with a three-hour free period
+(11:00--14:00 in New South Wales and South-East Queensland, 12:00--15:00 in South Australia), beyond 24~kWh of
+which a reasonable-usage charge applies~\cite{aer2026sso}. Victoria's Midday Power Saver, available since
+1~October~2026 to about 2.6~million eligible households, makes electricity free between 11:00 and
+14:00~\cite{premier2026,vic2026mps}.
+
+The offers aim to shift load to times when solar energy is abundant and to share the benefits of solar
+generation with households that cannot install panels~\cite{aer2026sso}. They are also deliberately simple:
+every customer has the same window. That simplicity is the source of a network risk. Flexible loads such as
+electric-vehicle (EV) chargers, hot-water systems, pool pumps and batteries will be timed to start when the
+window opens. Uncoordinated EV charging is known to create new local peaks~\cite{clementnyns2010,muratori2018,lopes2011},
+and probabilistic studies of low-voltage (LV) networks find thermal and voltage problems at modest
+penetrations of such loads~\cite{navarro2016,richardson2012,azuatalam2021}. The free-energy cap limits energy,
+not power: 24~kWh can be drawn as 24~kW for an hour. LV circuits are sized for diversified
+demand~\cite{mcqueen2004}, and a common window removes much of that diversity. On an overcast day, when rooftop
+PV on the same circuit offsets little of the load, a circuit that can carry one heavy free-window load may be
+unable to carry two. The distribution network service
+provider (DNSP) must then rephase customers or reinforce the circuit, at a cost ultimately borne by all
+customers, who pay for network costs through their electricity bills~\cite{aer2024benchmark}.
+
+This conflict has a simple resolution. The policy's benefit is aggregate: absorbing the state's solar
+generation depends on the total load of many circuits, which barely changes if some customers start an hour
+earlier or later. The network's constraint is local: it depends on coincidence within one circuit, which
+disappears if two heavy users on that circuit never share a window. This paper therefore proposes that the DNSP be
+allowed to move a small number of customers on congested circuits to one of two non-overlapping windows,
+while everyone else keeps the default window. The key contributions of this work are:
+\begin{enumerate}
+\item a minimal modification of the free-window tariff, relief windows assigned by the DNSP, that keeps its
+      simplicity for most customers (Section~\ref{sec:proposal});
+\item a problem formulation that scores any allocation of customers to windows by the circuits it overloads and
+      by the rooftop PV generation it absorbs (Section~\ref{sec:formulation});
+\item a case study on AEMO's 2025 rooftop-PV and demand data for Victoria, which shows that the DNSP's allocation
+      is close to the ideal: it nearly eliminates overloads at almost no cost in absorbed solar
+      (Section~\ref{sec:case}).
+\end{enumerate}
+
+% ======================================================================================================
+\section{Proposed Scheme}\label{sec:proposal}
+
+\subsection{Three Windows}
+The existing three-hour free window is kept as the \emph{default} window, and two \emph{relief} windows of the same
+length are added: a morning window that ends, and an afternoon window that starts, within the default window.
+With the summer windows of Section~\ref{sec:case}, these are \ReliefMorningSummer{} and
+\ReliefAfternoonSummer{} around the default \WindowOneSummer. The relief windows do not overlap each other, so
+two customers placed in different relief windows never draw free power at the same time, and every customer
+still receives three free hours. The relief windows alone would relieve circuits as well and absorb
+almost as much PV generation (Section~\ref{sec:case}); the default window is kept so that customers who are not moved keep the existing
+offer.
+
+\subsection{Assignment by the DNSP}
+Customers keep the default window unless their DNSP assigns them a relief window. The DNSP identifies circuits
+on which coincident free-window demand would exceed capacity, using the interval smart-meter data and
+connectivity models it already holds, and moves just enough customers, heaviest first, alternating between
+the morning and afternoon windows. On most circuits nobody moves, and most customers keep the window that
+matches peak solar. Fig.~\ref{fig:concept} shows the effect on the state-wide load of tariff customers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_concept.pdf}
+\caption{Tariff load: one versus three windows.}
+\label{fig:concept}
+\end{figure}
+
+% ======================================================================================================
+\section{Problem Formulation}\label{sec:formulation}
+
+This section formulates how the customers of a circuit are allocated to the free windows and how an
+allocation is scored. Subsection~\ref{sec:circuit} models a circuit; Subsection~\ref{sec:seasonal} sets the
+windows and demand weights of each season and the resulting state-wide load; Subsection~\ref{sec:objectives}
+defines the two objectives, overload and solar absorption (``soak''); and Subsection~\ref{sec:strategies}
+defines the allocation strategies compared in Section~\ref{sec:case}.
+
+\subsection{Circuit Model}\label{sec:circuit}
+A circuit (one phase of an LV feeder) has $N$ customers of class $j\in\{S,M,L\}$ (small, moderate, large)
+drawing current $I_j$, that is, power $P_j=VI_j$. Its composition $\bn=(n_S,n_M,n_L)$, $\sum_j n_j=N$, is
+random with probability
+\begin{equation}
+w(\bn)=\frac{N!}{n_S!\,n_M!\,n_L!}\,p_S^{n_S}p_M^{n_M}p_L^{n_L}.
+\end{equation}
+A design has $K$ free windows of three hours. This work compares the policy, $K=1$, with the proposal, $K=3$,
+whose first and last windows do not overlap and whose middle window overlaps both. Each moderate and large
+customer is assigned one window; inside it the customer draws $I_j$, outside it $I_S$. This \emph{all-on}
+assumption, in which every assigned customer draws its full current for the whole window, represents an
+overcast day on which local PV offsets nothing. An allocation $\ba=(m_1,\dots,m_K,\,l_1,\dots,l_K)$ gives the
+numbers of moderate and large customers in each window, with $\sum_k m_k=n_M$ and $\sum_k l_k=n_L$. Each
+composition $\bn$ uses an allocation $\ba(\bn)$, the same in every season. With windows
+$\mathcal{I}_{1,s},\dots,\mathcal{I}_{K,s}$ in season $s$, the circuit current at time $t$ is
+\begin{equation}
+A_{\ba,s}(t)=NI_S+\sum_{k:\,t\in\mathcal{I}_{k,s}}\bigl((I_M-I_S)\,m_k+(I_L-I_S)\,l_k\bigr).
+\end{equation}
+
+\subsection{Seasonal Windows and Demand Weights}\label{sec:seasonal}
+The year is divided into four seasons $s$ (summer: December--February; autumn: March--May; winter:
+June--August; spring: September--November), each with its own windows, chosen to cover the most rooftop PV.
+With $\bar X_s(t)$ the mean PV generation of season $s$ at time $t$, the windows of season $s$ maximise
+\begin{equation}
+S_s=\sum_{k=1}^{K}\sum_{t\in\mathcal{I}_{k,s}}\bar X_s(t)\,\Delta t
+\end{equation}
+over three-hour windows that start on the half-hour within $\mathcal{R}=$ 08:00--16:00, subject to the
+structure of the design; ties are broken by the PV generation covered by their union,
+$\mathcal{U}_s=\bigcup_k\mathcal{I}_{k,s}$.
+
+The tariff load follows the state's demand over the year. The demand weight of season $s$ is
+\begin{equation}
+\gamma_s=\bar D_s/\bar D,
+\end{equation}
+where $\bar D_s$ is the mean underlying demand (the demand met by the grid plus the rooftop PV generation that
+supplies consumption behind the meter) over $\mathcal{R}$ on the days of season $s$, and $\bar D$ its mean over
+$\mathcal{R}$ across the year, so that the weights average 1 over the year. A share $u$ (the uptake) of the
+state's $N_{\mathrm{VIC}}/N$ circuits is on the tariff; in season $s$ their total load is
+\begin{equation}
+L_s(t)=\gamma_s\,u\,\frac{N_{\mathrm{VIC}}}{N}\sum_{\bn}w(\bn)\,V A_{\ba(\bn),s}(t).
+\end{equation}
+
+\subsection{Objectives}\label{sec:objectives}
+
+\subsubsection{Overload}
+A circuit overloads if its current exceeds the thermal limit $T$ at any time of any season; it would then need
+rephasing or reinforcement. The first objective, to be minimised, is the share of circuits that overload:
+\begin{equation}
+\Oviol=\sum_{\bn:\,\max_{s,t}A_{\ba(\bn),s}(t)>T}w(\bn).
+\end{equation}
+
+\subsubsection{Soak}
+The second objective, to be maximised, is the soak: the rooftop PV generation that the tariff load absorbs. The load counts
+only while at least one window is open, $t\in\mathcal{U}_s$: three hours a day with one window and six with
+three. Every customer of the circuit then counts, including small customers and those assigned to another
+window; outside $\mathcal{U}_s$ nothing counts. As a share of the PV generation in $\mathcal{R}$, which
+contains every window,
+\begin{equation}
+\Osoak=\frac{\sum_{d}\sum_{t\in\mathcal{U}_{s(d)}}\min\bigl(L_{s(d)}(t),X_d(t)\bigr)}{\sum_{d}\sum_{t\in\mathcal{R}}X_d(t)},
+\end{equation}
+where $X_d(t)$ is the rooftop PV generation in Victoria at time $t$ of day $d$ and $s(d)$ is the season of day
+$d$.
+
+\subsection{Allocation Strategies}\label{sec:strategies}
+The ideal allocation would overload no circuit and soak all of the PV generation; the distance of an allocation
+from it is
+\begin{equation}
+\delta=\sqrt{\Oviol^2+(1-\Osoak)^2}.
+\end{equation}
+An allocation strategy chooses $\ba(\bn)$ for every composition. For three windows, this work compares four
+families:
+\begin{itemize}
+\item \emph{share rule}: every circuit splits its moderate and large customers between the windows in the
+      same proportions, on a 5\% grid (231 rules);
+\item \emph{random}: each composition draws its own split uniformly at random (300 strategies), which mimics
+      customers choosing their own window;
+\item \emph{lowest overload}: each composition uses, among the splits that keep its current within $T$ (or,
+      if none does, those with the lowest peak), the one that maximises $\Osoak$; this is the proposal, and the
+      safest allocation;
+\item \emph{best soak}: each composition maximises $\Osoak$ and, among those splits, overloads least.
+\end{itemize}
+An allocation is Pareto-optimal if no other allocation overloads fewer circuits and soaks more. This work traces
+the Pareto frontier from the lowest-overload allocation: at each step one composition moves to the split that
+buys the most soak per unit of added $\Oviol$ (moves that add none first), until soak can rise no further, at
+the best-soak allocation. The allocation \emph{closest to the ideal} is the one with the least $\delta$ among
+all those evaluated, the frontier included.
+
+% ======================================================================================================
+\section{Case Study: Victoria, 2025}\label{sec:case}
+
+This section applies the formulation to the tariff circuits of Victoria in 2025. Table~\ref{tab:params} lists
+the parameters; the circuit parameters are illustrative, chosen to represent a circuit with little spare
+capacity in the free window.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_seasons.pdf}
+\caption{Seasonal solar, windows and tariff load.}
+\label{fig:seasons}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Model Parameters}
+\label{tab:params}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Value & Note\\
+\midrule
+$N$ & 40 & customers per circuit\\
+$T$ & 1,000~A & thermal limit, 25~A per customer\\
+$(I_S,I_M,I_L)$ & (20, 40, 100)~A & current per class\\
+$V$ & 240~V & \\
+$(p_S,p_M,p_L)$ & (0.69, 0.30, 0.01) & baseline mix, $\rho=p_M+p_L=31\%$\\
+$N_{\mathrm{VIC}}$ & $2.9\times10^{6}$ & customers (\CircuitsVic{} circuits)\\
+$u$ & \Uptake\% & uptake, calibrated (\CircuitsPlan{} circuits)\\
+$X_d(t)$ & AEMO, 2025 & Victorian rooftop PV, 30-min\\
+$D_d(t)$ & AEMO, 2025 & Victorian underlying demand, 5-min\\
+$\gamma_s$ & \WeightAutumn--\WeightWinter & demand weight per season\\
+$\Delta t$ & 5~min & time step\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data, Windows and Uptake}\label{sec:data}
+Real rooftop PV and demand data for Victoria in 2025 are used. The rooftop PV generation $X_d(t)$ is AEMO's
+measurement-based estimate for the Victorian region~\cite{aemo2025rooftop}. The underlying demand $D_d(t)$ is
+the sum of $X_d(t)$ and AEMO's operational demand, obtained through the Open Electricity
+API~\cite{openelectricity2026}. All times are in market time (AEST, UTC+10), and each value is placed on the
+interval it describes, so that the mean daily PV profile is centred at \Centroid, the mean solar noon in
+Melbourne.
+
+The mean PV profile of each season, and the windows chosen for it, are shown in Fig.~\ref{fig:seasons}(a). In
+summer and autumn, the single window is \WindowOneSummer, the window of the existing offer, and the relief
+windows are \ReliefMorningSummer{} and \ReliefAfternoonSummer. In winter and spring, the single window moves to
+\WindowOneWinter, and the three windows start at \StartsWinter{} in winter and at \StartsSpring{} in spring. The
+resulting demand weights are $\gamma_s=\WeightSummer$, \WeightAutumn, \WeightWinter{} and \WeightSpring{} for
+summer, autumn, winter and spring, respectively.
+
+The uptake is set so that the load of the policy (one window, baseline mix) peaks at the midday peak of the
+average day, $\hat X=\max_t |\mathcal{D}|^{-1}\sum_{d\in\mathcal{D}}X_d(t)=\XHat$~MW:
+\begin{equation}
+u=\frac{\hat X}{N_{\mathrm{VIC}}\,\bar P}=\UptakeCal\%,
+\end{equation}
+where $\bar P=P_S+p_M(P_M-P_S)+p_L(P_L-P_S)$ is the mean load per customer in the window. This is rounded to
+\Uptake\%, that is, \CircuitsPlan{} of the state's \CircuitsVic{} circuits. Results are also shown for
+$u=10\%$ and $20\%$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_strategies.pdf}
+\caption{Allocation strategies and Pareto frontier.}
+\label{fig:strategies}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_upgrades.pdf}
+\caption{Circuits needing an upgrade, per 100.}
+\label{fig:upgrades}
+\end{figure*}
+
+\subsection{Comparison of Allocation Strategies}
+
+\subsubsection{Overload and Soak}
+The overload and soak of every allocation strategy at the baseline mix are shown in Fig.~\ref{fig:strategies}
+for the calibrated uptake of \Uptake\% and for 10\% and 20\%. The key observation from
+Fig.~\ref{fig:strategies} is that some strategies are better than others on both objectives at once, so
+choosing among them involves no large trade-off. Every three-window strategy overloads fewer circuits than the
+single window, which overloads \OverloadOne\% of circuits in the all-on stress case. Moreover, the Pareto
+frontier is almost flat: beyond the lowest-overload allocation, soak rises by at most \FrontierGain{}
+percentage points at any uptake.
+
+The best member of each strategy is listed in Table~\ref{tab:strategies}. The lowest-overload allocation, the
+safest, overloads \OverloadThree\% of circuits, \OverloadRatio{} times fewer than the single window:
+\UpgradesThree{} instead of \UpgradesOne{} of the \CircuitsPlan{} tariff circuits. Its soak of \SoakThree\% is
+matched by the best-soak allocation only at the cost of overloading \BestSoakOverload\% of circuits. The
+allocation closest to the ideal overloads as few circuits as the safest one and soaks within a tenth of a point
+of it; it differs only for circuits that overload anyway. In contrast, share rules and random allocations, the
+analogue of free choice, are dominated: the best share rule leaves \ShareRuleOverload\% of circuits overloaded,
+and only by emptying the default window, while the best of 300 random allocations leaves
+\RandomBestOverload\%.
+
+\begin{table}[!h]
+\caption{One Window and the Three-Window Allocation Strategies at the Baseline Mix}
+\label{tab:strategies}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\input{figures/tab_strategies.tex}
+\end{table}
+
+It is worth noting how few customers the safest allocation moves. It keeps \ShareMiddle\% of the moderate and
+large customers in the default window and moves \ShareMorning\% to the morning and \ShareAfternoon\% to the
+afternoon window, that is, \ShareMoved\% of all customers. This spreading lowers the peak of the state-wide
+tariff load from \PeakOne~MW to \PeakThree~MW (Fig.~\ref{fig:concept}). The resulting load in each season is
+shown in Fig.~\ref{fig:seasons}(b): it exceeds the mean PV generation in winter and falls short of it in
+summer. Because three windows keep the tariff open for six hours rather than three, they soak \SoakThree\% of
+the PV generation in $\mathcal{R}$, against \SoakOne\% with one window, and more in each of the
+four seasons.
+
+\subsubsection{Upgrades by Circuit Size and Mix}
+The circuits needing an upgrade, and the upgrades avoided by three windows, are shown in
+Fig.~\ref{fig:upgrades} for different customer mixes and circuit sizes. At the baseline mix and $N=40$, three
+windows avoid \AvoidedBase{} upgrades per 100 circuits (\UpgradesBaseOne{} with one window, \UpgradesBaseThree{}
+with three). As illustrated by Fig.~\ref{fig:upgrades}, the saving is largest where moderate customers make up
+30--40\% of a circuit: \AvoidedMidLow{} to \AvoidedMidHigh{} upgrades avoided per 100 circuits for $N=20$ to 80,
+because one window then overloads most circuits while three windows still carry most of them. When half the
+customers are moderate, three windows also overload \UpgradesThreeTopLow{} to \UpgradesThreeTopHigh{} circuits
+per 100, and the saving falls to \AvoidedTopLow--\AvoidedTopHigh. Where moderate customers are rare
+($p_M\le 10\%$), heavy customers set the risk, and three windows avoid at most \AvoidedLowMax{} upgrades per 100
+circuits. It is worth highlighting that, under the all-on assumption, the whole gain comes from the two relief
+windows: a customer in the default window overlaps both, so it adds no capacity.
+
+For the same reason, two windows would perform almost identically. In every season, the pair of
+non-overlapping windows that covers the most PV generation is exactly the pair of relief windows. With the
+lowest-overload allocation, two windows overload the same \OverloadThree\% of circuits and soak \TwoSoak\% of
+the PV generation in $\mathcal{R}$, against \SoakThree\% with three; at every uptake and mix tested, their soak is
+at most \TwoSoakGap{} percentage points lower. Three windows are proposed nonetheless because the default
+window keeps the existing offer for every customer the DNSP does not move, \ShareStay\% of all customers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_mix.pdf}
+\caption{Overload against soak by customer mix.}
+\label{fig:mix}
+\end{figure}
+
+\subsubsection{Customer Mix and Uptake}
+The overload and soak as the share of flexible customers $\rho$ grows are shown in Fig.~\ref{fig:mix}. The
+single window overloads more than 1\% of circuits once $\rho$ exceeds about \CapOneOne\%, and more than 5\% once
+it exceeds about \CapOneFive\%. With three windows, these thresholds rise to about \CapThreeOne\% and
+\CapThreeFive\%; in other words, at the same risk, circuits can host about \CapFactor{} times as many flexible
+customers. Soak rises with $\rho$ for both designs, but three windows achieve it with far less overload: at
+$\rho=50\%$, they overload \MixTopOverThree\% of circuits and soak \MixTopSoakThree\%, against
+\MixTopOverOne\% and \MixTopSoakOne\% with one window. Note that overload does not depend on the uptake, which
+scales the state-wide load but not the current of any circuit, whereas soak rises with it
+(Table~\ref{tab:strategies}): with three windows at the baseline mix, from \SoakThreeLow\% at $u=10\%$ to
+\SoakThreeHigh\% at $u=20\%$.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

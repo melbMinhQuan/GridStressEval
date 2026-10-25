@@ -1,0 +1,198 @@
+% How the three-phase model (small, moderate and large customers) is implemented.
+% Build (from doc/draft):  latexmk -pdf implementation.tex
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage[hidelinks]{hyperref}
+\input{figures/numbers.tex}
+
+\newcommand{\Np}{N_{\phi}}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{How the three-phase model is implemented}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\textbf{Code.}
+\begin{itemize}
+\item the model: \code{play/three\_phase.py};
+\item the draft figures and numbers: \code{play/run\_draft\_figures.py}. It writes the figures, \code{numbers.json}
+      and \code{numbers.tex} (the macros quoted by \code{draft\_paper.tex}) to \code{doc/draft/figures/}.
+\end{itemize}
+From the repository root:
+\begin{verbatim}
+python -m play.three_phase         # baseline numbers and the checks
+python -m play.run_draft_figures   # checks, then every draft figure and number
+\end{verbatim}
+Everything is computed exactly, by summing over customer compositions; nothing is simulated. Section~4 of the draft
+(cost and utilisation) is not made by this code.
+
+% ======================================================================================================
+\section{Network and customers}
+One transformer feeds one circuit of $N=3\Np$ customers, $\Np=\NPhi$ on each phase, so $N=\NCirc$. Each phase has the
+limit $T=\TLimit$~A of the paper's circuit, so one phase is one circuit of the paper. A customer is small, moderate or
+large (S, M, L) with probabilities $(p_S,p_M,p_L)$, independently. Inside its free window it draws $I_S,I_M,I_L=\IS,
+\IM,\IL$~A; outside, \IS~A. Every moderate and large customer draws its full current for the whole window (all-on: a
+cloudy day, no PV). The baseline is $(0.69,0.30,0.01)$; figures sweep $\rho=p_M+p_L$ with $p_M:p_L=30:1$.
+
+\textbf{As connected.} Each phase receives $\Np$ customers at random, so its numbers of moderate and large customers
+$(m,l)$ are multinomial, and the three phases are independent. The circuit's numbers $(n_M,n_L)$ are then multinomial
+with $N$ customers:
+\[
+w_n(m,l)=\frac{n!}{(n-m-l)!\,m!\,l!}\,p_S^{\,n-m-l}\,p_M^{\,m}\,p_L^{\,l},\qquad n=\Np\ \text{(a phase) or}\ N\
+\text{(the circuit)}.
+\]
+
+% ======================================================================================================
+\section{Windows}
+The windows are the paper's seasonal windows (three hours, chosen to cover the most rooftop PV); the code reads them
+from the paper's script (\code{run\_participation.year\_designs}).
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Season & One window & Three windows (morning relief, default, afternoon relief)\\
+\midrule
+summer, autumn & 11:00--14:00 & 09:30--12:30, 11:00--14:00, 12:30--15:30\\
+winter & 10:30--13:30 & 09:30--12:30, 10:30--13:30, 12:30--15:30\\
+spring & 10:30--13:30 & 09:00--12:00, 10:30--13:30, 12:00--15:00\\
+\bottomrule
+\end{tabular}
+\end{table}
+With one window every moderate and large customer is in it. With three windows the DNSP places each phase's moderate
+and large customers with the paper's rule: the lowest overload, then the most soak. Whether a phase overloads depends
+only on its \emph{lowest peak} over all placements, so Steps~1--3 need only that; the placement itself matters for the
+soak (Step~5).
+
+% ======================================================================================================
+\section{Step 1: lowest peak of one phase, $P(m,l)$}
+Let $\Delta_M=I_M-I_S=20$~A and $\Delta_L=I_L-I_S=80$~A, the extra currents.
+\begin{itemize}
+\item One window: $P(m,l)=\Np I_S+\Delta_M m+\Delta_L l$.
+\item Three windows: the default window overlaps both relief windows, so the lowest peak leaves it empty and splits
+      the customers between the relief windows, which do not overlap:
+      \[
+      P(m,l)=\Np I_S+\min_{m_1\le m,\ l_1\le l}\ \max\bigl(\Delta_M m_1+\Delta_L l_1,\ \Delta_M(m-m_1)+\Delta_L(l-l_1)\bigr).
+      \]
+\end{itemize}
+$P$ is a $41\times41$ table (\code{phase\_peak}); it equals the lowest peak found by trying every placement in the
+paper's windows (checked).
+
+% ======================================================================================================
+\section{Step 2: balanced peak of the circuit, $P^{*}(n_M,n_L)$}
+A phase change may move any customer to any phase, as long as each phase keeps $\Np$ customers. The best the DNSP can
+do is the lowest peak of the fullest phase over every split of the circuit's customers into three phases:
+\[
+P^{*}(n_M,n_L)=\min_{\text{splits}}\ \max\bigl(P(m_a,l_a),P(m_b,l_b),P(m_c,l_c)\bigr).
+\]
+It is computed one phase at a time (\code{balanced\_peak}): $F_1=P$, then
+$F_{k+1}(n)=\min_{c}\max\bigl(P(c),F_k(n-c)\bigr)$ over the compositions $c$ of one more phase, and $P^{*}=F_3$, a
+$121\times121$ table. With three windows a split of the phases is also a split of the windows, so $P^{*}$ includes the
+DNSP's placement in windows.
+
+Checks: $P^{*}$ equals a direct search over every split ($n_M\le30$, $n_L\le6$). It also equals a closed form, in
+units of 20~A, which reduces to the conditions of \code{draft.tex} ($\lceil n/3\rceil$, $\lceil n/6\rceil$ large
+customers) when there are no moderate customers:
+\[
+P^{*}=\Np I_S+20\,\max\Bigl(\Bigl\lceil\tfrac{n_M+4n_L}{B}\Bigr\rceil,\ 4\Bigl\lceil\tfrac{n_L}{B}\Bigr\rceil\Bigr),
+\qquad B=3\ \text{(one window)},\ 6\ \text{(three: phases}\times\text{relief windows)},
+\]
+except where at least 117 of the 120 customers are moderate or large. There, the limit of $\Np$ customers per phase
+binds; those cases have probability below $10^{-31}$.
+
+% ======================================================================================================
+\section{Step 3: probabilities}
+\begin{align*}
+o&=\sum_{m,l}w_{\Np}(m,l)\,[P(m,l)>T] && \text{a phase, as connected, is over } T,\\
+P(\text{overload})&=1-(1-o)^3 && \text{some phase is over } T \text{ (independent phases)},\\
+P(\text{upgrade})&=\sum_{n_M,n_L}w_N(n_M,n_L)\,[P^{*}(n_M,n_L)>T] && \text{even the balanced phases are over } T,\\
+P(\text{phase change})&=P(\text{overload})-P(\text{upgrade}) && \text{the overload is solved by moving customers.}
+\end{align*}
+The difference is exact because an upgrade implies an overload: the phases as connected are one of the splits, so
+their fullest phase is at least $P^{*}$. The upgrade size is today's room per phase, $T-\Np I_S=\Head$~A, times
+$k=\lceil (P^{*}-\Np I_S)/(T-\Np I_S)\rceil$ ($k=1$: no upgrade). The sums run over all compositions and are evaluated
+for every mix of a figure at once (\code{steps}, \code{upgrade\_size}).
+
+% ======================================================================================================
+\section{Step 4: rooftop PV and the 10-day rule}
+Each phase has local PV $I_{PV}f_d(t)$, with $I_{PV}=\Np\times\PVShare\%\times\PVkW~\text{kW}/240~\text{V}=\IPV$~A,
+and $f_d(t)$ the Victorian rooftop PV of day $d$ (AEMO, 2025, 5 minutes) divided by its 2025 maximum. The weakest
+moment counts: $f_K(d)$ is the lowest $f_d(t)$ inside the windows that carry the peak on day $d$ (the window; the two
+relief windows). A phase with lowest peak $P$ is over $T$ on day $d$ if $P-I_{PV}f_K(d)>T$. The number of such days
+grows with $P$, so the circuit is over on a day exactly when its fullest phase is. ``Over $T$ on more than $D$ days''
+is then the cloudy-day test against a higher limit,
+\[
+P>T_{\mathrm{eff}}=T+I_{PV}\,f_{K,(D+1)},
+\]
+where $f_{K,(D+1)}$ is the $(D+1)$-th smallest of the 365 daily values (\code{effective\_limit}). With $D=\Tolerated$:
+$T_{\mathrm{eff}}=\LimitPVOne$~A (one window) and \LimitPVThree~A (three windows). Step~3 with $T_{\mathrm{eff}}$
+gives the probabilities with PV. The DNSP still chooses windows and phases for the cloudy day; PV only decides on how
+many days the limit is exceeded.
+
+% ======================================================================================================
+\section{Step 5: soak}
+The soak is the paper's: the tariff load counts while one of the design's windows is open, scaled by the season's
+demand weight, at uptake \Uptake\%, as a share of the 2025 rooftop PV in 08:00--16:00.
+\begin{itemize}
+\item One window: everyone is in the window, so the tariff load is $u\,N_{\mathrm{VIC}}\,V$ times the mean current per
+      customer (\code{soak\_one\_window}). This reproduces the paper's \SoakOne\%.
+\item Three windows: the paper's code (\code{run\_paper\_figures.by\_design}), with each phase as the paper's circuit
+      and the placements as connected. A phase change or an upgrade does not change the soak.
+\end{itemize}
+
+% ======================================================================================================
+\section{Policies (draft Section 5)}
+\begin{itemize}
+\item Cap on free power: each customer draws at most the cap, so the currents become $\min(I_j,\text{cap})$ in Steps
+      1--3 and in the soak. The table uses \CapKW~kW (\CapAmps~A), the largest cap with which no phase can overload
+      ($\Np\times\CapAmps~\text{A}=T$).
+\item Free on all but $D_c$ days: the DNSP cancels free power on the $D_c$ days with the lowest $f_1(d)$ (perfect
+      forecast). Those days neither overload nor soak, so the limit is $T_{\mathrm{eff}}$ with $D=\Tolerated+D_c$,
+      and their soak is lost. The table uses $D_c=\Cancelled$.
+\end{itemize}
+All policies in the table use the 2025 PV and the 10-day rule.
+
+% ======================================================================================================
+\section{Checks}
+\code{three\_phase.check()} runs before every figure run and stops it on a failure. It tests $P$ against every
+placement of the paper's windows, and $P^{*}$ against every split and the closed form (Step~2). It also tests the
+one-window soak against the paper's code.
+
+% ======================================================================================================
+\section{Assumptions}
+\begin{itemize}
+\item All-on: every moderate and large customer draws its full current for the whole window.
+\item Phases are random at connection, with exactly $\Np$ customers each; a phase change keeps $\Np$ per phase and
+      can reach the best split.
+\item One circuit per transformer: $T$ is the transformer's limit per phase. Cables and voltage are not modelled.
+\item PV: \PVShare\% of customers with \PVkW~kW at the 2025 maximum of the state's rooftop PV (generous: real systems
+      are often inverter-limited), the same on every phase, following the state's PV.
+\item Windows and phases are chosen for the cloudy day; the soak is computed with the phases as connected.
+\item Cap: customers keep their draw under the cap. Cancelled days: the DNSP knows the cloudiest days in advance.
+\end{itemize}
+
+% ======================================================================================================
+\section{Where each figure comes from}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Figure & Draft section & Computed by\\
+\midrule
+\code{fig\_steps} & 3 & \code{steps} (Step 3), cloudy day\\
+\code{fig\_upgrade\_size} & 3 & \code{upgrade\_size} (Step 3)\\
+\code{fig\_policies}, table & 5 & \code{steps} with \code{effective\_limit} and capped currents; \code{soak\_one\_window}\\
+\code{fig\_soak} & 6 & \code{soak\_by\_season} (Step 5)\\
+\code{fig\_pv\_infrastructure} & 6 & \code{steps} with \code{effective\_limit} (Step 4) and without\\
+\code{fig\_cloudy\_days} & 6 & \code{window\_pv}; \code{steps} with \code{effective\_limit} for $D=0,\dots,364$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

@@ -1,0 +1,251 @@
+% Figure book for the IEEE paper: one free window against three, from the three-phase model.
+% Figures and numbers: python -m play.run_draft_figures, then python -m play.run_ieee_figures (from the repo root).
+% Build (from doc/ieee):  pdflatex figure_book.tex (twice)
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../draft/figures/}}
+\input{../draft/figures/numbers.tex}
+\input{figures/numbers.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcounter{fignum}
+\newcommand{\entry}[6]{%
+  \refstepcounter{fignum}
+  \subsection*{Figure \thefignum. #1}
+  \begin{center}\includegraphics[width=#3\linewidth]{#2}\end{center}
+  \textbf{Shows.} #4\par
+  \textbf{Idea.} #5\par
+  \textbf{Assumptions.} #6\par}
+
+\title{Figure book: one free window against three\\[2pt]\large figures and ideas for an IEEE paper}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\textbf{Aim.} The aim is to convince a committee of experienced power engineers that three free windows assigned by the
+DNSP (the proposal) are better for the network than one window (Midday Power Saver), and keep its benefits.
+\textbf{Model}, unchanged from the draft and extended here:
+\begin{itemize}
+\item One transformer feeds one circuit over three phases of \NPhi{} customers each, with a phase limit of
+      \TLimit~A.
+\item Customers are small, moderate or large (\IS, \IM, \IL~A in their window). The baseline mix has \RhoBase\%
+      moderate or large customers.
+\item Phases are random at connection. An overload leads to a phase change, and to a transformer upgrade if the phase
+      change is not enough.
+\item Probabilities are exact sums over customer compositions.
+\end{itemize}
+Each figure below states what it shows, how it is computed, and whether its assumptions hold up.
+
+\section*{Main findings}
+\begin{enumerate}
+\item \textbf{Fewer upgrades.} At the baseline, three windows cut transformer upgrades from \UpOne\% to \UpThree\% on
+      a cloudy day, and from \UpOnePV\% to \UpThreePV\% with 2025 rooftop PV (Figs.~1, 8).
+\item \textbf{Worth doubling the spare capacity.} One window needs \MatchHead~A of spare capacity per phase to match
+      three windows at \Head~A, so the proposal is worth \SpareKVA~kVA per transformer (Fig.~3). Hosting capacity rises
+      from \HostOne{} to \HostThree{} flexible customers per transformer (\HostFactorMin--\HostFactorMax{} times,
+      Fig.~4).
+\item \textbf{Robust.} The advantage holds for every circuit size, spare capacity and large-load size tested
+      (Figs.~5--6). It also holds when customers use their loads on only some days: at $q=\QText$, one window still
+      needs action on \QOverOne\% of transformers, three windows on \QOverThree\% (Fig.~7).
+\item \textbf{Simple to run, but needs phase data.} The DNSP's best placement is a heaviest-first rule. Without phase
+      data, \RuleCircuit\% of transformers need action instead of \RulePhase\%, and random or free choice is worse
+      still (Fig.~10).
+\item \textbf{Benefits kept.} Soak rises from \SoakOne\% to \SoakThree\% of the rooftop PV, and \KeptThree\% of
+      customers keep today's window (Figs.~11--12).
+\item \textbf{Nothing better found among 3-hour designs.} Two windows give the same network result and soak, but
+      every customer's window changes (Fig.~12). The gain grows with the number of non-overlapping windows, and only
+      two 3-hour windows fit in 08:00--16:00, which the proposal already uses; doing better needs shorter windows
+      (Fig.~14). A cap on free power or cancelled days lose on soak or need many cancelled days (Fig.~13).
+\end{enumerate}
+
+\section*{Assumption audit}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Assumption & Justifiable? & Covered by\\
+\midrule
+\NPhi{} customers and \TLimit~A per phase (the paper's circuit) & illustrative; not from DNSP data & Figs.~4--5 (any
+size, any spare capacity)\\
+all-on cloudy day: every flexible customer at full current for the whole window, no PV & worst case, the usual
+planning stress test & Figs.~7--9 (daily behaviour, 2025 PV)\\
+classes \IS/\IM/\IL~A, mix \PS/\PM/\PL\% & illustrative & mix swept in every figure; Fig.~6 (large-load size)\\
+phases random at connection & realistic: phase records are often poor & Fig.~10 (value of phase data)\\
+phase change keeps \NPhi{} per phase and finds the best split & a heaviest-first rule finds it (checked) & cost of a
+phase change: draft Sec.~4\\
+limit = nameplate rating & conservative: transformers have cyclic ratings & Fig.~5 (20\% allowance = 10~A per
+customer)\\
+no voltage or unbalance (neutral) & a limitation; voltage limits act as current limits for balanced phases & next
+step\\
+PV: \PVShare\% of customers with \PVkW~kW at the 2025 maximum, same on each phase & generous size, simple placement &
+Fig.~9 (tolerated days)\\
+soak definition and uptake (\Uptake\%) & as in the paper & Figs.~11--12\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================================================
+\section{The main comparison}
+
+\entry{Phase change and transformer upgrade against the mix}{fig_steps}{0.85}
+{With one window almost every transformer overloads (\OverOne\% at the baseline), a phase change rarely helps
+(\PCOne\%), and \UpOne\% need an upgrade. With three windows \OverThree\% overload, a phase change fixes
+\PCShareThree\% of those, and \UpThree\% need an upgrade, about \UpRatio{} times fewer.}
+{Each phase's lowest peak over all window placements, and the balanced peak over all splits of the circuit's
+customers into three phases (a min--max recursion). An upgrade implies an overload, so the probability of a phase
+change is a difference. All results are checked by brute force.}
+{The all-on cloudy day is a worst case, relaxed in Figs.~7--9. Phases are random at connection, with \NPhi{} each. The
+limit is the transformer's nameplate current per phase.}
+
+\entry{How big the upgrade must be}{fig_upgrade_size}{0.85}
+{At the baseline, one window needs twice today's room for flexible load on \SizeTwoOne\% of transformers, while three
+windows need no upgrade on \NoUpThree\%. When half of the customers are flexible, three windows need 2$\times$ where
+one window mostly needs 3$\times$.}
+{Upgrade size = the balanced peak over today's room (\Head~A per phase), rounded up.}
+{The room is for flexible load only. Because base load dominates, twice the room is about 1.2 times the transformer
+rating, not twice.}
+
+% ======================================================================================================
+\section{The result in engineering units}
+
+\entry{Three windows are worth doubling the spare capacity}{fig_capacity}{0.85}
+{One window needs \MatchHead~A of spare capacity per phase (\MatchFactor{} times today's \Head~A) to reach the upgrade
+risk that three windows reach with \Head~A. Across the mix, the curve of three windows lies on that of one window with
+doubled spare capacity. In kVA: three windows are worth \SpareKVA~kVA per transformer, i.e. one window would need an
+\EquivKVA~kVA transformer instead of \RatingKVA~kVA.}
+{The phase limit is varied. The two relief windows do not overlap, so they double the places where flexible load can
+go: three phases $\times$ two windows instead of three phases.}
+{As in Fig.~1. The doubling is exact unless a large customer alone fills a relief window (small spare capacity), where
+three windows do slightly worse.}
+
+\entry{Hosting capacity}{fig_hosting}{0.6}
+{At 1\% upgrade risk a transformer hosts \HostThree{} flexible customers (of \NCirc) with three windows against
+\HostOne{} with one window, \HostFactor{} times as many at today's spare capacity and \HostFactorMin--\HostFactorMax{}
+times over 2--12~A per customer.}
+{For each spare capacity, the largest share of flexible customers with upgrade probability below the risk, interpolated
+on a fine grid.}
+{Moderate and large customers keep the ratio 30:1. Hosting capacity is the metric DNSPs already use for EVs and
+rooftop PV; the 1\% and 5\% risks are illustrative.}
+
+% ======================================================================================================
+\section{Robustness}
+
+\entry{Circuit size and spare capacity}{fig_sensitivity}{0.85}
+{For 10--60 customers per phase and 2--10~A of spare capacity per customer, three windows always upgrade fewer
+transformers. Three windows with spare capacity $s$ match one window with $2s$ (within \SensGap{} points for 20 or more
+customers per phase; exactly in most cells). The baseline is outlined.}
+{The model with the number of customers per phase and the limit $T=N_\phi(I_S+s)$ as inputs.}
+{The results depend only on the spare capacity counted in moderate loads per phase. With a 7.4~kW EV charger (32~A) as
+the moderate load, read the axis as $s\times20/32$~A. A 20\% cyclic overload allowance raises $s$ from 5 to 10~A, so
+the figure also covers cyclic ratings. A voltage limit at the end of a feeder acts as a current limit for balanced
+phases, so it is covered too, apart from unbalance.}
+
+\entry{Size of the large load}{fig_load_ratio}{0.85}
+{The advantage holds whether a large customer adds 2, 4 or 6 times a moderate one. Larger loads hurt three windows
+more, because a single large customer can fill a relief window.}
+{The large customer's current is changed; the moderate one stays at +20~A.}
+{Same mix and limit as Fig.~1.}
+
+\entry{Customers who use their loads only on some days}{fig_behaviour}{0.85}
+{Each flexible customer uses its load on a share $q$ of days, with 2025 rooftop PV. At $q=\QText$, one window still
+needs action on \QOverOne\% of transformers (upgrade \QUpOne\%); three windows on \QOverThree\% (upgrade
+\QUpThree\%). Three windows stay far ahead at every $q$, and the gap is widest at realistic $q$.}
+{Exact daily probabilities that a phase exceeds its limit: binomial numbers of active customers in each window, with PV
+at the weakest moment of the windows. The DNSP acts when the expected days over the limit exceed \Tolerated{} a year.
+Overloads are estimated by Monte Carlo over the phases (100,000 transformers); upgrades are exact. At $q=1$ the
+results equal the all-on ones (checked).}
+{Customers and days are independent; for example, an EV charges on 2--4 days a week. Correlated use, such as everyone
+charging on cloudy weekends, pushes towards $q=1$, which is the worst case shown.}
+
+\entry{Rooftop PV: infrastructure}{fig_pv_infrastructure}{0.85}
+{With 2025 rooftop PV and the DNSP acting on more than \Tolerated{} days, one window still upgrades \UpOnePV\% of
+transformers, against \UpThreePV\% with three windows.}
+{Local PV raises the limit to \LimitPVOne~A (one window) or \LimitPVThree~A (three windows): the PV of the 11th
+cloudiest day at the weakest moment of the windows.}
+{\PVShare\% of customers have \PVkW~kW of PV at the state's 2025 maximum. This is generous, because systems are often
+inverter-limited. PV is the same on every phase and follows the state's PV.}
+
+\entry{Rooftop PV: cloudy days}{fig_cloudy_days}{0.85}
+{Overloads come from cloudy days: one window's upgrades fall below 1\% only if overloads are tolerated on \DaysOnePct{}
+days a year.}
+{A duration curve of the weakest window PV, and the effective limit for each number of tolerated days.}
+{As in Fig.~8.}
+
+% ======================================================================================================
+\section{Implementation and validation}
+
+\entry{How the windows are assigned}{fig_rules}{0.8}
+{How the windows are assigned matters as much as having three. At the baseline, the transformers that need a phase
+change or upgrade are:
+\begin{itemize}
+\item \RulePhase\% with the DNSP assigning windows with phase data;
+\item \RuleCircuit\% without phase data;
+\item \RuleCoin\% with a random relief window;
+\item \RuleChoice\% when customers choose;
+\item \RuleOne\% with one window.
+\end{itemize}}
+{A Monte Carlo of \Samples{} transformers per point, with explicit rules. The exact curves (lines) match the Monte
+Carlo (markers), which validates the formulas. Placing customers heaviest first, each in the lighter window, reaches
+the exact optimum for every composition (checked), so no optimiser is needed.}
+{Phases are random as connected. Without phase data, the DNSP balances the circuit, not each phase. Smart-meter voltage
+data can identify phases, so the proposal should include phase identification.}
+
+% ======================================================================================================
+\section{Benefits retained}
+
+\entry{Solar soak by season}{fig_soak}{0.6}
+{Three windows soak more rooftop PV in every season (\SoakThree\% against \SoakOne\% over the year).}
+{The paper's soak and allocation (AEMO 2025 PV, seasonal demand weights, \Uptake\% uptake) on each phase, with phases
+as connected.}
+{Soak counts all tariff load while a window is open, as in the paper. This favours designs whose windows cover more
+hours.}
+
+\entry{Soak and unchanged customers against the mix}{fig_benefits}{0.85}
+{Three windows keep the soak gain at every mix. At the baseline \KeptThree\% of customers keep today's window
+(\KeptThreeHalf\% when half are flexible). Two windows soak the same (\SoakTwo\% against \SoakThreeB\%) but change
+every customer's window.}
+{The paper's allocation (lowest overload, then most soak) per phase; customers moved are those placed in a relief
+window.}
+{As in Fig.~11.}
+
+% ======================================================================================================
+\section{Alternatives: is anything better?}
+
+\entry{Other policies}{fig_policies}{0.85}
+{A cap of \CapKW~kW on free power avoids upgrades but soaks \PolSoakCap\%, less than one window. Cancelling free power on
+the \Cancelled{} cloudiest days leaves \PolUpDays\% of transformers needing an upgrade; matching three windows would
+need \DaysMatch{} cancelled days a year.}
+{The same model with capped currents, or with the cancelled days added to the tolerated days (2025 PV).}
+{Customers keep their draw under the cap. The DNSP knows the cloudiest days in advance.}
+
+\entry{More windows}{fig_windows}{0.6}
+{The network gain grows with the number of non-overlapping windows: \HostBinOne, \HostBinTwo, \HostBinThree{} and
+\HostBinFour{} flexible customers hosted for one to four windows. With 3-hour windows inside 08:00--16:00 only two
+fit, and the proposal uses both. Going further needs shorter windows, i.e. fewer free hours.}
+{A closed form for $B$ non-overlapping windows: the fullest of $3B$ phase-windows, filled heaviest first. It is checked
+against the exact model for $B=1,2$.}
+{Windows of equal length fill 08:00--16:00. Shorter windows give less free energy, which may change behaviour; that is
+not modelled.}
+
+% ======================================================================================================
+\section*{What an IEEE committee will still ask}
+\begin{enumerate}
+\item \textbf{Voltage and unbalance.} The model checks the transformer's current per phase. LV feeders are often
+      voltage-limited, and unbalance adds neutral current, which phase changes reduce. Next step: a voltage-drop check
+      per feeder with phase and neutral impedances from standard cable data.
+\item \textbf{Parameters from a DNSP.} Until a DNSP shares data, cite typical values and lead with the results that do
+      not depend on them: the doubling of spare capacity, the hosting capacity and the sensitivity map.
+\item \textbf{Position in the literature:} coordinated EV charging, time-of-use tariffs, phase balancing and phase
+      identification, and hosting capacity.
+\item \textbf{Remaining modelling choices:} correlated behaviour, several circuits per transformer, and the cost of
+      remedies (draft Section~4).
+\end{enumerate}
+
+\end{document}

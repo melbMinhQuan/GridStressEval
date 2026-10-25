@@ -98,6 +98,16 @@ mix and overall risk without resimulating. It backs up the prior results first.
 Historical experiment files retain their original, explicitly uniform summaries.
 
 Compile the report from `doc/` with `tectonic load_violation_report.tex`.
+
+The IEEE paper `doc/paper/power_saver_alternative.pdf` (three free windows against one, for DNSPs) is built from
+AEMO data and the `play/` models; `doc/paper/REVISIONS.md` lists every change from its source documents:
+
+```sh
+python script/pull_rooftop_aemo.py                 # rooftop PV, no API key
+python script/pull_demand_5m.py                    # operational demand, needs OPENELECTRICITY_API_KEY
+python -m play.run_paper_figures
+cd doc/paper && pdflatex power_saver_alternative && bibtex power_saver_alternative && pdflatex power_saver_alternative && pdflatex power_saver_alternative
+```
 Report numerical text is maintained manually when a new experiment is published.
 
 The separate All-On multi-interval experiment runs with

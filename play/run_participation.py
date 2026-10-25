@@ -13,7 +13,8 @@ Overload: a circuit overloads if its allocation exceeds T in any season (full cu
 Soak, VIC totals over the hours U the design's intervals cover, with uptake u (share of circuits on the plan):
     L(t) = u (N_VIC / N) E_n[V A_a(n)(t)],  A = N I_S + added current      total load of the plan circuits
     soak = mean_d sum_{t in U} min(L(t), X_d(t)) dt                       X = VIC1 rooftop solar MW (SOLAR)
-In code L = u N_VIC B + added, B = V I_S per customer; the seasonal weight w_s scales L.
+In code L = u N_VIC B + added, B = V I_S per customer; the seasonal weight w_s scales L, and LOAD_WEIGHTS, if set,
+scales it slot by slot (w_s(t)).
 Uptake: u is calibrated so the policy (one window, everyone in it) at today's mix peaks at the mean midday
 peak (peak of each season's mean daily rooftop profile, averaged over the days of the year)
 (calibrated_uptake() = 12.8%, rounded to UPTAKE = 13%; average-day peak). No seasonal scaling (SEASONAL_WEIGHTS = False).
@@ -53,6 +54,8 @@ SOAK_HOURS = "window"                             # soak counted over "own": the
 SOAK_WINDOW = (10, 15)                            # hours counted when SOAK_HOURS == "window"
 REFERENCE = (10, 15)                              # hours of the rooftop solar soak is a share of (None: WINDOW)
 NET_SOAK = False                                  # report soaked - excess (load not covered by solar) = 2 soak - energy
+LOAD_WEIGHTS = None                               # {season: (slots,) weight} scaling the load counted for soak slot by
+                                                  # slot (None: no scaling); set by play/run_paper_figures.py
 Q = 1.0                                           # share of the window load that is used (1 = All-On)
 SEASONS = {"Summer": (12, 1, 2), "Autumn": (3, 4, 5), "Winter": (6, 7, 8), "Spring": (9, 10, 11)}
 LENGTH = 3                                        # hours per free interval
@@ -88,18 +91,26 @@ def candidates(design, n_m, n_l):
     return ((kw["M"] - kw["S"]) * m + (kw["L"] - kw["S"]) * l)[order], peak[order], medium[i][order], large[j][order]
 
 
-def soak_curve(solar, a, b, base, xmax):
-    """Grid X (MW) and f(X) = mean_d sum_{t in [a, b)} min(base + X, solar_d(t)) dt (MWh/day)."""
+def soak_curve(solar, a, b, base, xmax, weight=None):
+    """Grid X (MW) and f(X) = mean_d sum_{t in [a, b)} min(w(t) (base + X), solar_d(t)) dt (MWh/day), w the weight of
+    each slot of [a, b) (1 if None)."""
     r = np.sort(solar[:, in_range(a, b)], axis=0)
     days = len(r)
     cum = np.vstack([np.zeros(r.shape[1]), np.cumsum(r, axis=0)])
     x = np.arange(0, xmax + GRID, GRID)
-    c = base + x
     f = np.zeros_like(x)
     for t in range(r.shape[1]):
-        below = np.searchsorted(r[:, t], c)                                     # days with solar < base + X
+        c = base + x if weight is None else weight[t] * (base + x)
+        below = np.searchsorted(r[:, t], c)                                     # days with solar < the load
         f += (cum[below, t] + c * (days - below)) / days
     return x, f * config.DT
+
+
+def load_weight(season, a=None, b=None):
+    """LOAD_WEIGHTS of a season over its slots in [a, b) (all slots if a is None), or None without scaling."""
+    if LOAD_WEIGHTS is None:
+        return None
+    return LOAD_WEIGHTS[season] if a is None else LOAD_WEIGHTS[season][in_range(a, b)]
 
 
 @lru_cache(maxsize=None)
@@ -122,6 +133,8 @@ def net(load, solar, design, season=None):
     soaked, or soaked - excess if NET_SOAK. "fill": 08-16, and outside the intervals 08-10 a baseline load
     equal to the solar (all soaked, no excess)."""
     own = covered(design)
+    if LOAD_WEIGHTS is not None:
+        load = load * load_weight(season)
     plan = np.broadcast_to(load, solar.shape)
     if SOAK_HOURS == "window":
         counted = in_range(*SOAK_WINDOW)
@@ -241,8 +254,8 @@ def year_allocation(k, rho_key, strategy, uptake, n, limit):
     assert all(pattern[s] == pattern[ref] for s in SEASONS), "seasons' interval sets differ in structure"
     clip = ((lambda a, b: (max(a, SOAK_WINDOW[0]), max(min(b, SOAK_WINDOW[1]), max(a, SOAK_WINDOW[0]))))
             if SOAK_HOURS == "window" else (lambda a, b: (a, b)))                # only counted hours raise soak
-    curves = {s: [soak_curve(solar_season(s), *clip(a, b), base_mw(s), to_mw * n * (kw["L"] - kw["S"]))
-                  for a, b, _ in segs[s]] for s in SEASONS}
+    curves = {s: [soak_curve(solar_season(s), *clip(a, b), base_mw(s), to_mw * n * (kw["L"] - kw["S"]),
+                             load_weight(s, *clip(a, b))) for a, b, _ in segs[s]] for s in SEASONS}
     soak = lambda x: sum(share[s] * sum(np.interp(x[..., g], *curves[s][g]) for g in range(len(segs[s])))
                          for s in SEASONS)
 

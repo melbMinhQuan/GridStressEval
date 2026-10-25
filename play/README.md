@@ -50,3 +50,21 @@ python3 -m play.experiments e01 e03    # selected
 | `e10_value.py` | upgrades avoided (cost per upgrade is a placeholder) |
 
 Rooftop solar and demand data: `python script/pull_rooftop_demand.py` (2 API credits).
+
+## Paper
+
+`python -m play.run_paper_figures` draws the figures, tables and numbers of the IEEE paper
+`doc/paper/power_saver_alternative.tex` (three free windows against one) from AEMO rooftop data
+(`python script/pull_rooftop_aemo.py`, no API key) and AEMO operational demand (`python script/pull_demand_5m.py`,
+Open Electricity API key). Underlying demand (operational + rooftop PV) gives one weight per season, which scales
+the load counted for soak.
+It stops if any evidence check fails. `--check` compares the headline numbers with the published ones; with
+`--align start` it reproduces `doc/power_saver_intervals_report.tex` (no demand scaling). Changes from the
+sources: `doc/paper/REVISIONS.md`.
+
+## Draft: three-phase model
+
+`python -m play.run_draft_figures` draws the figures and numbers of the outline `doc/draft/draft_paper.tex` from
+`three_phase.py`: one transformer feeding one circuit over three phases of 40 small, moderate and large customers each
+(each phase is the paper's circuit), with phase changes and transformer upgrades. It stops if a brute-force check
+fails. How it is implemented: `doc/draft/implementation.pdf`.

@@ -1,0 +1,168 @@
+% Paper outline: what to show and what to plot.
+% Build (from doc/draft):  latexmk -pdf draft_paper.tex
+% Figures and numbers (figures/numbers.tex): python -m play.run_draft_figures (Section 4 is not made by it).
+% How the model is implemented: implementation.pdf.
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{figures/numbers.tex}
+
+\newcommand{\fig}[2]{\begin{figure}[H]\centering\includegraphics[width=0.8\linewidth]{figures/#2}\caption{#1}\end{figure}}
+\newcommand{\goal}[1]{\par\textbf{Show:} #1}
+\newcommand{\result}[1]{\par\textbf{Result:} #1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{Paper outline: network cost of midday free-electricity windows}
+\author{Minh Quan Nguyen}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Given a multinomial model of the customers on a circuit connected to a three-phase distribution transformer, this paper
+shows the practical benefit of the proposed three-window approach: lower infrastructure upgrade costs, through fewer
+phase changes and fewer transformer upgrades. It also illustrates why overloads happen on cloudy days, when local
+rooftop PV no longer offsets the free-window load, and shows the benefit of three windows for absorbing rooftop PV
+generation (solar soak).
+\end{abstract}
+
+% ======================================================================================================
+\section{Introduction}
+\goal{the policy, the coincident-peak risk on cloudy days, the two DNSP remedies and their costs, the proposal,
+contributions (closed forms, comparison of policies, solar energy).}
+
+% ======================================================================================================
+\section{Model}
+\goal{one transformer feeding one circuit over three phases (network figure); customer types; windows; the two
+decisions of the DNSP: windows and phases; the phase limit $T$.}
+
+One transformer feeds one circuit of \NCirc{} customers over three phases, \NPhi{} on each phase. Each phase is a
+circuit of the earlier paper. A customer is small, moderate or large, independently of the others, and draws its full
+current inside its free window and the small current outside it: the all-on case of a cloudy day, when local PV offsets
+nothing. At connection, each phase receives \NPhi{} customers at random. The DNSP makes two decisions. It places each
+moderate and large customer in a window (with three windows: the lowest overload, then the most soak), and it can
+move customers between phases (a phase change), keeping \NPhi{} on each phase.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{network.pdf}
+\caption{One transformer, one circuit, three phases of \NPhi{} customers. Each phase carries at most $T$.}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+Parameter & Value\\
+\midrule
+customers per phase, per circuit & \NPhi, \NCirc{} (one circuit per transformer)\\
+phase limit $T$ & \TLimit~A (25~A per customer; transformer \RatingKVA~kVA)\\
+room for extra current per phase & \Head~A\\
+current in the window: small, moderate, large & \IS, \IM, \IL~A (outside the window: \IS~A)\\
+baseline mix: small, moderate, large & \PS\%, \PM\%, \PL\% (moderate and large: $\rho=\RhoBase\%$; swept with
+$p_M:p_L=30:1$)\\
+windows & three hours, seasonal, as in the paper: one window 11:00--14:00 (summer, autumn) or 10:30--13:30
+(winter, spring); three windows add a morning and an afternoon relief window\\
+rooftop PV & AEMO, Victoria, 2025; \PVShare\% of customers with \PVkW~kW (Section 6)\\
+uptake & \Uptake\% of customers (soak only)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================================================
+\section{From phase change to transformer upgrade}
+The DNSP's response to an overload is a sequence:
+\begin{enumerate}
+\item \textbf{Overload.} A phase of the transformer is over its limit on a cloudy day.
+\item \textbf{Phase change.} The DNSP rebalances the customers over the three phases. If the balanced phases fit, the
+      problem is solved cheaply.
+\item \textbf{Transformer upgrade.} If no phase change is available, because even the balanced load does not fit,
+      the transformer is upgraded.
+\end{enumerate}
+\goal{the probability of each step, for one and three windows: with one window an overload is almost certain and a
+phase change is rarely enough, so most transformers end in an upgrade; with three windows overloads are rare and a
+phase change almost always suffices.}
+\result{at the baseline mix ($\rho=\RhoBase\%$), one window overloads \OverOne\% of transformers: a phase change solves
+\PCOne\% and \UpOne\% need an upgrade, \SizeTwoOne\% to twice today's room. Three windows overload
+\OverThree\%: a phase change solves \PCThree\% (\PCShareThree\% of the overloads) and \UpThree\% need an upgrade, about
+\UpRatio{} times fewer. When half of the customers are moderate or large, three windows still upgrade most
+transformers (\NoUpThreeHalf\% need none), but to twice today's room, where one window mostly needs three times.}
+\fig{Probability of a phase change or a transformer upgrade against the share of moderate and large customers, for one
+and three windows (cloudy day).}{fig_steps}
+\fig{Probability of each upgrade size against the share of moderate and large customers, for one and three windows.
+Room: the capacity for the extra current of moderate and large customers per phase (\Head~A today).}{fig_upgrade_size}
+
+% ======================================================================================================
+\section{Cost and utilisation}
+Following the previous section, upgrading is generally a bad deal, and the aim is to minimise upgrades: they cost more
+than phase changes and bring lower utilisation. An upgrade is sized for a 3-hour coincident peak on a cloudy day, so
+the added capacity sits idle most of the time. Three windows spread the same energy over twice the time and avoid
+most upgrades.
+\fig{Price and utilisation of a transformer against the share of heavy customers, for one and three
+windows.}{fig_price_utilisation}
+\fig{Price against utilisation of a transformer, for one and three windows, for each share of heavy
+customers.}{fig_price_vs_utilisation}
+
+% ======================================================================================================
+\section{Comparison of policies}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.2cm}lll>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Policy & Free windows & Phase changes & Upgrades & Soak & Simplicity & Convenience\\
+\midrule
+one window (Midday Power Saver, Solar Sharer)$^{*}$ & one, 3 h & \PolPCOne\% & \PolUpOne\% & \PolSoakOne\% & & \\
+proposed: three windows, DNSP assigns & three, assigned & \PolPCThree\% & \PolUpThree\% & \PolSoakThree\% & & \\
+cap on free power (\CapKW~kW per customer) & one & \PolPCCap\% & \PolUpCap\% & \PolSoakCap\% & & \\
+free on all but a few days the DNSP chooses (\Cancelled{} days) & one, not on overcast days & \PolPCDays\% & \PolUpDays\%
+& \PolSoakDays\% & & \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize $^{*}$Solar Sharer's 24 kWh cap limits energy, not power, so it does not reduce coincident peaks.
+\par Phase changes and upgrades: share of transformers at the baseline mix, with 2025 rooftop PV, the DNSP acting when
+the limit is exceeded on more than \Tolerated{} days (Section 6). Soak: share of the 2025 rooftop PV in 08:00--16:00.
+\end{table}
+\goal{each policy with its probabilities, price and utilisation; overload vs soak plot (existing paper) with every
+policy on it.}
+\result{three windows need an upgrade on \PolUpThree\% of transformers and soak \PolSoakThree\% of the rooftop PV. A
+cap of \CapKW~kW per customer (\CapAmps~A, the limit per customer, so no phase can overload) avoids every phase change
+and upgrade, but soaks
+\PolSoakCap\%, less than one window (\PolSoakOne\%). Cancelling free power on the \Cancelled{} cloudiest days soaks
+\PolSoakDays\% and still leaves \PolUpDays\% of transformers needing an upgrade; to match three windows, the DNSP would
+have to cancel it on \DaysMatch{} days a year.}
+\fig{Soak against transformers needing an upgrade (2025 rooftop PV): one window with free power capped, the cap traced
+from 4.8~kW (no extra power) to no cap; and one window cancelled on the $D$ cloudiest days, $D$ traced from 0 to 300.
+One and three windows as points.}{fig_policies}
+
+% ======================================================================================================
+\section{Taking solar energy into account}
+If the solar generation is similar to last year's (AEMO rooftop PV, Victoria, 2025), how do one and three windows
+differ in solar soak, and in the infrastructure they need once local PV offsets part of the free-window load?
+\goal{three windows soak more of the rooftop PV in every season; local PV does not change the phase changes or the
+upgrades, because the cloudy days remain (draft: 30\% of customers with 6.6 kW PV).}
+
+The two triggers (phase change, transformer upgrade) are checked on every day of 2025, with the local PV at the weakest moment of the window, and
+the DNSP acts when a trigger holds on more than 10 days.
+\result{three windows soak \SoakThree\% of the rooftop PV in 08:00--16:00, against \SoakOne\% with one window, and more
+in every season. Local PV does change the remedies. On the 11th cloudiest day of 2025 the weakest PV is \PVDayOne\% of
+the year's maximum in the window and \PVDayThree\% in the relief windows, so a phase acts as if its limit were
+\LimitPVOne~A (one window) or \LimitPVThree~A (three windows) instead of \TLimit~A. With one window, upgrades fall from
+\UpOne\% to \UpOnePV\% and phase changes rise from \PCOne\% to \PCOnePV\%. With three windows, upgrades fall from
+\UpThree\% to \UpThreePV\% and phase changes from \PCThree\% to \PCThreePV\%. The cloudy days keep one window's
+upgrades high: they fall below 1\% only if the DNSP tolerates overloads on \DaysOnePct{} days a year.}
+\fig{Solar soak against season, for one and three windows, with 2025 rooftop PV.}{fig_soak}
+\fig{Probability of a phase change or a transformer upgrade against the share of moderate and large customers, with
+2025 rooftop PV and without PV, for one and three windows.}{fig_pv_infrastructure}
+\fig{Lowest PV (\% of the 2025 maximum) in the windows that carry the peak (the window; the two relief windows) against
+the days of 2025 (cloudiest first), and upgrade probability against the overload days tolerated per year.}{fig_cloudy_days}
+
+\section*{Remaining problems}
+\begin{enumerate}
+\item Customer behaviour assumptions (could be an on--off model).
+\item Cloudy days overload illustration.
+\end{enumerate}
+
+\end{document}

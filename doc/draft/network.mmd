@@ -1,0 +1,27 @@
+---
+config:
+  flowchart:
+    nodeSpacing: 14
+    rankSpacing: 35
+    diagramPadding: 6
+---
+%% One transformer feeding one circuit through three phases. Each phase: N/3 customers, current <= T.
+%% Render (from doc/draft):
+%%   npx -y @mermaid-js/mermaid-cli@11.4.0 -i network.mmd -o network.pdf --pdfFit
+%%   npx -y @mermaid-js/mermaid-cli@11.4.0 -i network.mmd -o network.png -s 3 -b white
+flowchart TB
+    X["Transformer"]:::x
+
+    X --- pa["phase a<br/>N/3 customers"]:::a
+    X --- pb["phase b<br/>N/3 customers"]:::b
+    X --- pc["phase c<br/>N/3 customers"]:::c
+
+    pa --- C1["Circuit (N customers)"]:::f
+    pb --- C1
+    pc --- C1
+
+    classDef x fill:#eeeeec,stroke:#6b6a66,color:#1f1f1f
+    classDef f fill:#fffbe6,stroke:#a8a238,color:#1f1f1f
+    classDef a fill:#fde2e2,stroke:#c62f2f,color:#1f1f1f
+    classDef b fill:#fff3c4,stroke:#b8860b,color:#1f1f1f
+    classDef c fill:#dde8fb,stroke:#2a5bd7,color:#1f1f1f
