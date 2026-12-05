@@ -1,7 +1,7 @@
 """Figures for the rare-event regime (doc/ieee/figure_book_rare.tex): heavy customers are rare, as in the original
 proposal (doc/references/): a phase carries one heavy customer, not two.
 
-The model is play/three_phase.py, unchanged; only its inputs are set below, before it is imported:
+The model is model/three_phase.py, unchanged; only its inputs are set below, before it is imported:
   30 customers per phase (90 per transformer); 100 A of spare capacity per phase on a cloudy midday;
   moderate customer = one 7.4 kW EV charger (+32 A); heavy customer = two chargers (+64 A);
   EV share 2% (about today) to 10%; heavy share 0.1% to 1%; baseline 2% and 0.3%.
@@ -22,7 +22,7 @@ The uptake is recalibrated with the paper's rule: the one-window tariff load pea
   fig_rare_windows      EV share hosted with 1-4 non-overlapping windows
   numbers.json, numbers.tex
 
-Writes doc/ieee/figures_rare/. The run stops if a check fails. Run from the repo root:  python -m play.run_rare_figures
+Writes doc/ieee/figures_rare/. The run stops if a check fails. Run from the repo root:  python -m figures.rare
 """
 import json
 import sys
@@ -31,7 +31,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from play import config
+from model import config
 
 # ================================================================ REGIME (before the model is imported)
 N_PHI = 30                                              # customers per phase (90 per transformer)
@@ -48,11 +48,11 @@ from matplotlib.colors import BoundaryNorm, ListedColormap   # noqa: E402
 from matplotlib.lines import Line2D                     # noqa: E402
 from matplotlib.ticker import FuncFormatter             # noqa: E402
 
-from play import three_phase as tp                      # noqa: E402
-from play import three_phase_sim as sim                 # noqa: E402
-from play.run_draft_figures import DESIGNS, INK, MUTED, NO_PV, style   # noqa: E402
+from model import phase                                 # noqa: E402
+from model import three_phase as tp                     # noqa: E402
+from model import three_phase_sim as sim                # noqa: E402
+from figures.draft import DESIGNS, INK, MUTED, NO_PV, style   # noqa: E402
 
-rp = tp.rp
 
 # ================================================================ INPUTS
 BASE_EV, BASE_HEAVY = 0.02, 0.003                       # baseline: EV share (about today), heavy share
@@ -100,12 +100,12 @@ SHARES = lambda p: dict(zip("SML", (float(v) for v in np.ravel(p))))         # m
 
 def calibrate_uptake():
     """The paper's rule: the one-window tariff load at the baseline mix peaks at the mean midday PV peak."""
-    peak = np.vstack([rp.solar_season(s) for s in rp.SEASONS]).mean(axis=0).max()            # MW
+    peak = np.vstack([phase.solar_season(s) for s in phase.SEASONS]).mean(axis=0).max()            # MW
     kw = tp.V * float(P0[0] @ np.array(tp.CURRENT)) / 1000                                    # per customer
     return round(peak * 1000 / (config.VIC_CUSTOMERS * kw), 2)
 
 
-rp.UPTAKE = calibrate_uptake()
+phase.UPTAKE = calibrate_uptake()
 
 
 def act(k, p, limit=None, current=tp.CURRENT, n_phi=tp.N_PHI):
@@ -420,36 +420,36 @@ def fig_rules(mc):
 
 
 def soak_year(k, p):
-    return rp.pct(rp.combine(rp.year_designs(k), SHARES(p), "lowest overload")[1])
+    return phase.pct(phase.combine(phase.year_designs(k), SHARES(p), "lowest overload")[1])
 
 
 def soak_seasons(k, p):
-    designs = rp.year_designs(k)
-    return {s: rp.pct(rp.evaluate(designs[s], s, SHARES(p), "lowest overload")[1], s) for s in rp.SEASONS}
+    designs = phase.year_designs(k)
+    return {s: phase.pct(phase.evaluate(designs[s], s, SHARES(p), "lowest overload")[1], s) for s in phase.SEASONS}
 
 
 def kept_share(p):
     """Share of customers the DNSP leaves in today's window (three windows, the paper's allocation)."""
-    _, w, alloc, _ = rp.year_allocation(3, tuple(sorted(SHARES(p).items())), "lowest overload", rp.UPTAKE,
+    _, w, alloc, _ = phase.year_allocation(3, tuple(sorted(SHARES(p).items())), "lowest overload", phase.UPTAKE,
                                         tp.N_PHI, tp.T)
     return 1 - float(sum(w[key] * (a[0] + a[-1] + b[0] + b[-1]) for key, (a, b) in alloc.items())) / tp.N_PHI
 
 
 def fig_soak():
-    groups = list(rp.SEASONS) + ["Year"]
+    groups = list(phase.SEASONS) + ["Year"]
     fig, ax = plt.subplots(figsize=(5.2, 2.8))
     width, x = 0.36, np.arange(len(groups))
     out = {}
     for j, (k, name, color) in enumerate(DESIGNS):
         seasons, year = soak_seasons(k, P0), soak_year(k, P0)
         out[k] = (year, seasons)
-        bars = ax.bar(x + (j - 0.5) * width, [seasons[s] for s in rp.SEASONS] + [year], width * 0.92, color=color,
+        bars = ax.bar(x + (j - 0.5) * width, [seasons[s] for s in phase.SEASONS] + [year], width * 0.92, color=color,
                       label=name)
         ax.bar_label(bars, fmt="%.0f", fontsize=6.5, padding=2, color=INK)
     ax.set_xticks(x, groups)
     ax.set_ylim(0, 100)
     ax.set_ylabel("Soak (% of rooftop PV, 08–16)")
-    ax.set_title(f"Solar soak against season (2025 rooftop PV, uptake {100 * rp.UPTAKE:.0f}%)")
+    ax.set_title(f"Solar soak against season (2025 rooftop PV, uptake {100 * phase.UPTAKE:.0f}%)")
     style(ax, grid="y")
     ax.legend(loc="upper left")
     save(fig, "fig_rare_soak")
@@ -573,7 +573,7 @@ def numbers(host, match, grid, beh, mc, soaks, soak, kept, points, curves, tol, 
     ten = EV_SOAK.tolist().index(0.1)
     m = {"RNPhi": N_PHI, "RNCirc": 3 * N_PHI, "RSpare": SPARE, "REV": EV, "RHeavy": HEAVY,
          "RBaseEV": f"{100 * BASE_EV:g}", "RBaseHeavy": f"{100 * BASE_HEAVY:g}", "RIPV": f"{tp.I_PV:.0f}",
-         "RUptake": f"{100 * rp.UPTAKE:.0f}", "RLimit": f"{tp.T:,}",
+         "RUptake": f"{100 * phase.UPTAKE:.0f}", "RLimit": f"{tp.T:,}",
          "RActOne": pct(one[0][0]), "RUpOne": pct(one[1][0]), "RActThree": pct(three[0][0]),
          "RUpThree": pct(three[1][0]), "RFactor": f"{one[0][0] / three[0][0]:.0f}",
          "RFactorMin": f"{factors.min():.0f}", "RFactorMax": f"{factors.max():.0f}",
@@ -618,7 +618,7 @@ def numbers(host, match, grid, beh, mc, soaks, soak, kept, points, curves, tol, 
                    "behaviour": {f"{k}_{ev}": v.tolist() for (k, ev), v in beh.items()}, "q": QS.tolist()},
                   f, indent=1, default=float)
     with open(OUT / "numbers.tex", "w", encoding="utf-8") as f:
-        f.write("% Written by play/run_rare_figures.py; do not edit.\n")
+        f.write("% Written by figures/rare.py; do not edit.\n")
         f.writelines(f"\\newcommand{{\\{key}}}{{{value}}}\n" for key, value in m.items())
     return m
 
@@ -626,7 +626,7 @@ def numbers(host, match, grid, beh, mc, soaks, soak, kept, points, curves, tol, 
 def main():
     if tp.check() or sim.check():
         sys.exit("a check of the model failed")
-    print(f"uptake {rp.UPTAKE:.2f}, limit {tp.T} A, spare {tp.HEAD} A, local PV {tp.I_PV:.0f} A per phase")
+    print(f"uptake {phase.UPTAKE:.2f}, limit {tp.T} A, spare {tp.HEAD} A, local PV {tp.I_PV:.0f} A per phase")
     fig_steps()
     fig_factor()
     host = fig_growth()

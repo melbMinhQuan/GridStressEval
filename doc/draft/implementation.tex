@@ -21,14 +21,14 @@
 
 \textbf{Code.}
 \begin{itemize}
-\item the model: \code{play/three\_phase.py};
-\item the draft figures and numbers: \code{play/run\_draft\_figures.py}. It writes the figures, \code{numbers.json}
+\item the model: \code{model/three\_phase.py};
+\item the draft figures and numbers: \code{figures/draft.py}. It writes the figures, \code{numbers.json}
       and \code{numbers.tex} (the macros quoted by \code{draft\_paper.tex}) to \code{doc/draft/figures/}.
 \end{itemize}
 From the repository root:
 \begin{verbatim}
-python -m play.three_phase         # baseline numbers and the checks
-python -m play.run_draft_figures   # checks, then every draft figure and number
+python -m model.three_phase        # baseline numbers and the checks
+python -m figures.draft            # checks, then every draft figure and number
 \end{verbatim}
 Everything is computed exactly, by summing over customer compositions; nothing is simulated. Section~4 of the draft
 (cost and utilisation) is not made by this code.
@@ -52,7 +52,7 @@ w_n(m,l)=\frac{n!}{(n-m-l)!\,m!\,l!}\,p_S^{\,n-m-l}\,p_M^{\,m}\,p_L^{\,l},\qquad
 % ======================================================================================================
 \section{Windows}
 The windows are the paper's seasonal windows (three hours, chosen to cover the most rooftop PV); the code reads them
-from the paper's script (\code{run\_participation.year\_designs}).
+from the paper's model (\code{model/phase.py}, \code{year\_designs}).
 \begin{table}[H]
 \centering\small
 \begin{tabular}{@{}lll@{}}
@@ -142,7 +142,7 @@ demand weight, at uptake \Uptake\%, as a share of the 2025 rooftop PV in 08:00--
 \begin{itemize}
 \item One window: everyone is in the window, so the tariff load is $u\,N_{\mathrm{VIC}}\,V$ times the mean current per
       customer (\code{soak\_one\_window}). This reproduces the paper's \SoakOne\%.
-\item Three windows: the paper's code (\code{run\_paper\_figures.by\_design}), with each phase as the paper's circuit
+\item Three windows: the paper's code (\code{phase.by\_design}), with each phase as the paper's circuit
       and the placements as connected. A phase change or an upgrade does not change the soak.
 \end{itemize}
 

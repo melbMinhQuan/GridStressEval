@@ -1,6 +1,6 @@
 % Paper outline: what to show and what to plot.
 % Build (from doc/draft):  latexmk -pdf draft_paper.tex
-% Figures and numbers (figures/numbers.tex): python -m play.run_draft_figures (Section 4 is not made by it).
+% Figures and numbers (figures/numbers.tex): python -m figures.draft.
 % How the model is implemented: implementation.pdf.
 \documentclass[10pt]{article}
 \usepackage[a4paper,margin=2cm]{geometry}
@@ -62,11 +62,11 @@ customers per phase, per circuit & \NPhi, \NCirc{} (one circuit per transformer)
 phase limit $T$ & \TLimit~A (25~A per customer; transformer \RatingKVA~kVA)\\
 room for extra current per phase & \Head~A\\
 current in the window: small, moderate, large & \IS, \IM, \IL~A (outside the window: \IS~A)\\
-baseline mix: small, moderate, large & \PS\%, \PM\%, \PL\% (moderate and large: $\rho=\RhoBase\%$; swept with
-$p_M:p_L=30:1$)\\
+baseline mix: small, moderate, large & \PS\%, \PM\%, \PL\% (swept: large with moderate at \PM\%, moderate with large at
+\PL\%)\\
 windows & three hours, seasonal, as in the paper: one window 11:00--14:00 (summer, autumn) or 10:30--13:30
 (winter, spring); three windows add a morning and an afternoon relief window\\
-rooftop PV & AEMO, Victoria, 2025; \PVShare\% of customers with \PVkW~kW (Section 6)\\
+rooftop PV & AEMO, Victoria, 2025; \PVShare\% of customers with \PVkW~kW (Section 4)\\
 uptake & \Uptake\% of customers (soak only)\\
 \bottomrule
 \end{tabular}
@@ -74,37 +74,62 @@ uptake & \Uptake\% of customers (soak only)\\
 
 % ======================================================================================================
 \section{From phase change to transformer upgrade}
-The DNSP's response to an overload is a sequence:
-\begin{enumerate}
-\item \textbf{Overload.} A phase of the transformer is over its limit on a cloudy day.
-\item \textbf{Phase change.} The DNSP rebalances the customers over the three phases. If the balanced phases fit, the
-      problem is solved cheaply.
-\item \textbf{Transformer upgrade.} If no phase change is available, because even the balanced load does not fit,
-      the transformer is upgraded.
-\end{enumerate}
-\goal{the probability of each step, for one and three windows: with one window an overload is almost certain and a
-phase change is rarely enough, so most transformers end in an upgrade; with three windows overloads are rare and a
-phase change almost always suffices.}
-\result{at the baseline mix ($\rho=\RhoBase\%$), one window overloads \OverOne\% of transformers: a phase change solves
-\PCOne\% and \UpOne\% need an upgrade, \SizeTwoOne\% to twice today's room. Three windows overload
-\OverThree\%: a phase change solves \PCThree\% (\PCShareThree\% of the overloads) and \UpThree\% need an upgrade, about
-\UpRatio{} times fewer. When half of the customers are moderate or large, three windows still upgrade most
-transformers (\NoUpThreeHalf\% need none), but to twice today's room, where one window mostly needs three times.}
-\fig{Probability of a phase change or a transformer upgrade against the share of moderate and large customers, for one
-and three windows (cloudy day).}{fig_steps}
-\fig{Probability of each upgrade size against the share of moderate and large customers, for one and three windows.
-Room: the capacity for the extra current of moderate and large customers per phase (\Head~A today).}{fig_upgrade_size}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\input{figures/tab_strategies.tex}
+\caption{Phase change and upgrade on a cloudy day, by allocation, phase assignment and moderate share (large 1\%).}
+\end{table}
+\subsection{Allocation}
+With equal customer number. Average allocation over all 861 phase mixes, each counted once, as [morning relief, middle,
+afternoon relief]:
+\begin{gather*}
+\text{one window: }[(M{:}\,13.3,\ L{:}\,13.3)],\\
+\text{large only: }[(M{:}\,0,\ L{:}\,6.7),\ (M{:}\,13.3,\ L{:}\,0),\ (M{:}\,0,\ L{:}\,6.7)],\\
+\text{optimal: }[(M{:}\,6.7,\ L{:}\,6.7),\ (M{:}\,0,\ L{:}\,0),\ (M{:}\,6.7,\ L{:}\,6.7)].
+\end{gather*}
+\fig{Phase change and upgrade against the share of large customers, log scale.}{fig_alloc_large}
+\fig{Phase change and upgrade size against the share of large customers, log scale.}{fig_alloc_large_sizes}
+\fig{Phase change and upgrade against the share of moderate customers.}{fig_alloc_moderate}
+\fig{Upgrade size against the share of moderate customers.}{fig_alloc_moderate_sizes}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_alloc_surface}
+\caption{Phase change and upgrade over moderate and large shares; red: upgrade overtakes phase change.}
+\end{figure}
+\fig{Phase change and upgrade against the cap on customers moved out of the main window.}{fig_alloc_cap}
+
+\subsection{Phase assignment}
+\fig{Equal customer number (solid) against equal load (dashed), against the share of large customers.}{fig_assignment}
+\fig{Phase change and upgrade against the share of phase imbalance a phase change may remove.}{fig_assignment_cap}
 
 % ======================================================================================================
-\section{Cost and utilisation}
-Following the previous section, upgrading is generally a bad deal, and the aim is to minimise upgrades: they cost more
-than phase changes and bring lower utilisation. An upgrade is sized for a 3-hour coincident peak on a cloudy day, so
-the added capacity sits idle most of the time. Three windows spread the same energy over twice the time and avoid
-most upgrades.
-\fig{Price and utilisation of a transformer against the share of heavy customers, for one and three
-windows.}{fig_price_utilisation}
-\fig{Price against utilisation of a transformer, for one and three windows, for each share of heavy
-customers.}{fig_price_vs_utilisation}
+\section{Taking solar energy into account}
+\begin{table}[H]
+\centering\small
+\input{figures/tab_solar.tex}
+\caption{Phase change and upgrade at the baseline: cloudy day, and 2025 PV averaged over every window step of 2025.}
+\end{table}
+
+\subsection{Allocation}
+\fig{Phase change and upgrade against large share, with 2025 PV (solid) and cloudy day (dashed).}{fig_solar_large}
+\fig{Phase change and upgrade size with 2025 PV against large share, log scale.}{fig_solar_large_sizes}
+\fig{Phase change and upgrade against moderate share, with 2025 PV (solid) and cloudy day (dashed).}{fig_solar_moderate}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_solar_surface}
+\caption{Phase change and upgrade with 2025 PV over both shares; red: upgrade overtakes phase change.}
+\end{figure}
+
+\subsection{Phase assignment}
+\fig{Equal customer number (solid) against equal load (dashed) with 2025 PV, against large share.}{fig_solar_assignment}
+
+\subsection{Days with the most violations}
+\fig{Chance a baseline transformer is over its limit each day of 2025; dots: ten worst.}{fig_solar_days}
+\begin{table}[H]
+\centering\small
+\input{figures/tab_worst_days.tex}
+\caption{Ten days of 2025 most likely to overload one window, with their lowest PV.}
+\end{table}
 
 % ======================================================================================================
 \section{Comparison of policies}
@@ -122,8 +147,8 @@ free on all but a few days the DNSP chooses (\Cancelled{} days) & one, not on ov
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize $^{*}$Solar Sharer's 24 kWh cap limits energy, not power, so it does not reduce coincident peaks.
-\par Phase changes and upgrades: share of transformers at the baseline mix, with 2025 rooftop PV, the DNSP acting when
-the limit is exceeded on more than \Tolerated{} days (Section 6). Soak: share of the 2025 rooftop PV in 08:00--16:00.
+\par Phase changes and upgrades: share of transformers at the baseline mix, with 2025 rooftop PV,
+averaged over every 5-minute step of the windows in 2025 (Section 4). Soak: share of the 2025 rooftop PV in 08:00--16:00.
 \end{table}
 \goal{each policy with its probabilities, price and utilisation; overload vs soak plot (existing paper) with every
 policy on it.}
@@ -136,28 +161,6 @@ have to cancel it on \DaysMatch{} days a year.}
 \fig{Soak against transformers needing an upgrade (2025 rooftop PV): one window with free power capped, the cap traced
 from 4.8~kW (no extra power) to no cap; and one window cancelled on the $D$ cloudiest days, $D$ traced from 0 to 300.
 One and three windows as points.}{fig_policies}
-
-% ======================================================================================================
-\section{Taking solar energy into account}
-If the solar generation is similar to last year's (AEMO rooftop PV, Victoria, 2025), how do one and three windows
-differ in solar soak, and in the infrastructure they need once local PV offsets part of the free-window load?
-\goal{three windows soak more of the rooftop PV in every season; local PV does not change the phase changes or the
-upgrades, because the cloudy days remain (draft: 30\% of customers with 6.6 kW PV).}
-
-The two triggers (phase change, transformer upgrade) are checked on every day of 2025, with the local PV at the weakest moment of the window, and
-the DNSP acts when a trigger holds on more than 10 days.
-\result{three windows soak \SoakThree\% of the rooftop PV in 08:00--16:00, against \SoakOne\% with one window, and more
-in every season. Local PV does change the remedies. On the 11th cloudiest day of 2025 the weakest PV is \PVDayOne\% of
-the year's maximum in the window and \PVDayThree\% in the relief windows, so a phase acts as if its limit were
-\LimitPVOne~A (one window) or \LimitPVThree~A (three windows) instead of \TLimit~A. With one window, upgrades fall from
-\UpOne\% to \UpOnePV\% and phase changes rise from \PCOne\% to \PCOnePV\%. With three windows, upgrades fall from
-\UpThree\% to \UpThreePV\% and phase changes from \PCThree\% to \PCThreePV\%. The cloudy days keep one window's
-upgrades high: they fall below 1\% only if the DNSP tolerates overloads on \DaysOnePct{} days a year.}
-\fig{Solar soak against season, for one and three windows, with 2025 rooftop PV.}{fig_soak}
-\fig{Probability of a phase change or a transformer upgrade against the share of moderate and large customers, with
-2025 rooftop PV and without PV, for one and three windows.}{fig_pv_infrastructure}
-\fig{Lowest PV (\% of the 2025 maximum) in the windows that carry the peak (the window; the two relief windows) against
-the days of 2025 (cloudiest first), and upgrade probability against the overload days tolerated per year.}{fig_cloudy_days}
 
 \section*{Remaining problems}
 \begin{enumerate}

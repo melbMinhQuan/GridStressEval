@@ -1,6 +1,6 @@
 """New figures and numbers for the IEEE figure book doc/ieee/figure_book.tex: one window against three, from the
-three-phase model (play/three_phase.py) and its extensions (play/three_phase_sim.py). The book also shows the draft
-figures of play/run_draft_figures.py (run it first).
+three-phase model (model/three_phase.py) and its extensions (model/three_phase_sim.py). The book also shows the draft
+figures of figures/draft.py (run it first).
 
   fig_capacity     three windows against one window with twice the spare capacity
   fig_hosting      flexible customers a transformer can host at 1% upgrade risk, against spare capacity per customer
@@ -12,7 +12,7 @@ figures of play/run_draft_figures.py (run it first).
   fig_windows      upgrade probability for 1-4 non-overlapping windows inside 08:00-16:00
   numbers.json, numbers.tex   every number the book quotes
 
-Writes doc/ieee/figures/. The run stops if a check fails. Run from the repo root:  python -m play.run_ieee_figures
+Writes doc/ieee/figures/. The run stops if a check fails. Run from the repo root:  python -m figures.ieee
 """
 import json
 import sys
@@ -27,10 +27,10 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
-from play import config
-from play import three_phase as tp
-from play import three_phase_sim as sim
-from play.run_draft_figures import DESIGNS, INK, MUTED, NO_PV, PHASE, UPGRADE, label_end, rho_axis, style
+from model import config, phase
+from model import three_phase as tp
+from model import three_phase_sim as sim
+from figures.draft import DESIGNS, INK, MUTED, NO_PV, PHASE, UPGRADE, label_end, rho_axis, style
 
 # ================================================================ INPUTS
 RHO_LIN = np.linspace(0, 0.5, 101)                      # share of moderate + large customers, line figures
@@ -263,12 +263,11 @@ def fig_rules(mc):
 
 def benefits():
     """{k: (len(RHO_MC),) year soak %} and (len(RHO_MC),) share of customers keeping today's window (three windows)."""
-    rp = tp.rp
-    soak = {k: np.array([rp.pct(rp.combine(rp.year_designs(k), float(r), "lowest overload")[1]) for r in RHO_MC])
+    soak = {k: np.array([phase.pct(phase.combine(phase.year_designs(k), float(r), "lowest overload")[1]) for r in RHO_MC])
             for k in (1, 2, 3)}
     kept = []
     for r in RHO_MC:
-        _, w, alloc, _ = rp.year_allocation(3, float(r), "lowest overload", rp.UPTAKE, tp.N_PHI, tp.T)
+        _, w, alloc, _ = phase.year_allocation(3, float(r), "lowest overload", phase.UPTAKE, tp.N_PHI, tp.T)
         moved = sum(w[key] * (a[0] + a[-1] + b[0] + b[-1]) for key, (a, b) in alloc.items()) / tp.N_PHI
         kept.append(1 - float(moved))
     return soak, np.array(kept)
@@ -370,7 +369,7 @@ def numbers(match, host, grid, beh, mc, soak, kept, win_host):
     with open(OUT / "numbers.json", "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, default=float)
     with open(OUT / "numbers.tex", "w", encoding="utf-8") as f:
-        f.write("% Written by play/run_ieee_figures.py; do not edit.\n")
+        f.write("% Written by figures/ieee.py; do not edit.\n")
         f.writelines(f"\\newcommand{{\\{key}}}{{{value}}}\n" for key, value in m.items())
     return m
 

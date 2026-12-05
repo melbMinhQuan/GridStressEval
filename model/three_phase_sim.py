@@ -1,4 +1,4 @@
-"""Extensions of the three-phase model (play/three_phase.py) for the IEEE figure book (play/run_ieee_figures.py).
+"""Extensions of the three-phase model (model/three_phase.py) for the IEEE figure book (figures/ieee.py).
 
 1. Practical window-assignment rules, by Monte Carlo over transformers (customers on random phases, as connected):
      one          one window: every moderate and large customer at once;
@@ -29,7 +29,7 @@ if __package__ in (None, ""):
 import numpy as np
 from scipy.stats import binom
 
-from play import three_phase as tp
+from model import three_phase as tp
 
 D_M = tp.CURRENT[1] - tp.CURRENT[0]                     # A, extra current of a moderate customer (one unit)
 BETA = (tp.CURRENT[2] - tp.CURRENT[0]) // D_M           # units of a large customer (4)

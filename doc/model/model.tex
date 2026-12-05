@@ -1,0 +1,370 @@
+% The math of the three-phase model (code: model/).
+% Build (from doc/model):  tectonic model.tex
+% Numbers: ../draft/figures/numbers.tex (python -m figures.draft). The seasonal weights and the calibrated uptake are
+% from the same data and definitions (model/phase.py: LOAD_WEIGHTS, calibrated_uptake), as published in
+% old/doc/paper/figures/numbers.tex.
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{../draft/figures/numbers.tex}
+\graphicspath{{../draft/}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{Three-phase model}
+\author{Minh Quan Nguyen}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ======================================================================================================
+\section{Model}
+One transformer feeds one circuit of $N=\NCirc$ customers over three phases, $N/3=\NPhi$ on each phase.
+The model is all-on, which is a cloudy day: every customer draws its full current for the whole of its free window, and
+no local PV offsets it.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{network.pdf}
+\caption{One transformer, one circuit, three phases of $N/3$ customers.}
+\end{figure}
+
+% ======================================================================================================
+\section{Circuit}
+The circuit has no current limit of its own. Limits belong to the transformer and its phases (Section~\ref{sec:tx}).
+
+\subsection{Population}
+Each customer is small, moderate or large ($j\in\{S,M,L\}$) with probability $p_j$, independently of the others.
+Inside its free window it draws $I_j$; outside the window it draws $I_S$.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Probability $p_j$ & Current $I_j$\\
+\midrule
+small $S$ & \PS\% & \IS~A\\
+moderate $M$ & \PM\% & \IM~A\\
+large $L$ & \PL\% & \IL~A\\
+\bottomrule
+\end{tabular}
+\end{table}
+The sweeps vary $\rho=p_M+p_L$ (baseline \RhoBase\%) and keep $p_M:p_L=30:1$. A group of $n$ customers holds $n_M$
+moderate and $n_L$ large customers with the multinomial probability
+\[
+w_n(n_M,n_L)=\frac{n!}{(n-n_M-n_L)!\,n_M!\,n_L!}\,p_S^{\,n-n_M-n_L}\,p_M^{\,n_M}\,p_L^{\,n_L},
+\]
+where $n=N$ for the circuit and $n=N/3$ for one phase.
+
+\subsection{Interval allocation}
+Each season $s$ has $K$ free windows $W_{s,1},\dots,W_{s,K}$, each three hours long. They are chosen to cover the
+most rooftop PV.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Season & $K=1$ & $K=3$: $W_{s,1}$ (morning relief), $W_{s,2}$, $W_{s,3}$ (afternoon relief)\\
+\midrule
+summer, autumn & 11:00--14:00 & 09:30--12:30, 11:00--14:00, 12:30--15:30\\
+winter & 10:30--13:30 & 09:30--12:30, 10:30--13:30, 12:30--15:30\\
+spring & 10:30--13:30 & 09:00--12:00, 10:30--13:30, 12:00--15:00\\
+\bottomrule
+\end{tabular}
+\end{table}
+An allocation puts $m_k$ moderate and $l_k$ large customers in window $k$, with $\sum_k m_k=n_M$ and
+$\sum_k l_k=n_L$. Small customers draw $I_S$ inside and outside a window, so their window does not matter. The DNSP
+chooses the allocation with the lowest peak, $\min_a\max_t L(t)$, where $L$ is the load of Section~\ref{sec:load}.
+\begin{itemize}
+\item $K=1$: every moderate and large customer is in the one window.
+\item $K=3$: $W_{s,1}$ and $W_{s,3}$ do not overlap, and $W_{s,2}$ overlaps both. A customer in $W_{s,2}$ adds load to
+      both overlaps, so the lowest peak leaves $W_{s,2}$ empty and splits the customers between the relief windows:
+      \[
+      \min_a\max_t L(t)=V\Bigl(N I_S+\min_{m_1\le n_M,\ l_1\le n_L}\max\bigl((I_M-I_S)m_1+(I_L-I_S)l_1,\
+      (I_M-I_S)(n_M-m_1)+(I_L-I_S)(n_L-l_1)\bigr)\Bigr).
+      \]
+\end{itemize}
+In both cases the lowest peak is the same in every season, because only the overlaps between windows matter.
+
+\subsection{Load}\label{sec:load}
+The load of the circuit at time $t$ of a day in season $s$ is the voltage $V=240$~V times the total current of its
+$N$ customers. That current is every customer's $I_S$, plus the extra current of the moderate and large customers
+whose window is open:
+\[
+L(t)=V\Bigl(N I_S+\sum_{k:\,t\in W_{s,k}}\bigl((I_M-I_S)\,m_k+(I_L-I_S)\,l_k\bigr)\Bigr).
+\]
+When the tariff circuits are added up for Victoria, which is needed for the solar soak, two factors scale this
+load. The uptake $u$ is the share of Victoria's $N_{\mathrm{VIC}}=2.9$ million customers on the tariff, so the state
+has $u N_{\mathrm{VIC}}/N$ such circuits. The seasonal weight $\gamma_s$ is the season's mean underlying demand
+(operational demand plus rooftop PV, 2025) in 08:00--16:00, divided by the year's mean. The transformer sees $L(t)$
+itself.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Seasonal weight & Months & $\gamma_s$\\
+\midrule
+summer & Dec--Feb & 1.016\\
+autumn & Mar--May & 0.947\\
+winter & Jun--Aug & 1.083\\
+spring & Sep--Nov & 0.954\\
+\midrule
+uptake $u$ & & \Uptake\% (calibrated 12.8\%)\\
+\bottomrule
+\end{tabular}
+\end{table}
+The uptake is calibrated so that the tariff load of one window at the baseline mix peaks at the mean midday
+rooftop PV peak of 2025, 2,380~MW. That gives 12.8\%, rounded to \Uptake\%.
+
+% ======================================================================================================
+\section{Transformer}\label{sec:tx}
+
+\subsection{Transformer limits}
+The transformer has capacity $C=\RatingKVA$~kVA: three phases of \TLimit~A at 240~V. Loads are compared with
+capacities at unity power factor, so 1~kW counts as 1~kVA. The transformer is violated when the total load exceeds
+its capacity at some time:
+\[
+\max_t L(t)>C.
+\]
+With one window, $L(t)$ inside the window is $V\bigl(N I_S+(I_M-I_S)n_M+(I_L-I_S)n_L\bigr)$, whichever phases the
+customers are on.
+
+\subsection{Phases}
+
+\subsubsection{The phase object}
+Phase $x\in\{a,b,c\}$ has capacity $C_x=C/3=240$~kVA (\TLimit~A) and customers
+\[
+n^x=\{S:n^x_S,\ M:n^x_M,\ L:n^x_L\},\qquad n^x_S+n^x_M+n^x_L=N/3,\qquad n^a+n^b+n^c=n.
+\]
+Its customers are allocated to the windows by the rule of Section~2.2, applied to the phase alone, with $m^x_k$
+moderate and $l^x_k$ large customers in window $k$. Its load is
+\[
+L_x(t)=V\Bigl(\tfrac{N}{3}\,I_S+\sum_{k:\,t\in W_{s,k}}\bigl((I_M-I_S)\,m^x_k+(I_L-I_S)\,l^x_k\bigr)\Bigr),
+\]
+and the three phase loads add up to the circuit's: $L_a(t)+L_b(t)+L_c(t)=L(t)$.
+
+\subsubsection{Phase assignment}
+A phase assignment splits the circuit's customers into three phases of $N/3$ each. As connected, the split is
+random. The phases are then independent, and each phase's $(n^x_M,n^x_L)$ has probability $w_{N/3}$.
+
+\subsubsection{Phase change}
+Phase $x$ is over its capacity when $\max_t L_x(t)>C_x$. If some phase is over, and another assignment with $N/3$
+customers on each phase leaves no phase over, the DNSP moves customers to that assignment. This is a phase change.
+If no such assignment exists, the transformer is upgraded. The probabilities over the transformers are:
+\begin{align*}
+P(\text{overload})&=1-\Bigl(1-\sum_{(n_M,n_L):\ \max_t L_x(t)>C_x}w_{N/3}(n_M,n_L)\Bigr)^3
+&&\text{some phase, as connected, is over},\\
+P(\text{upgrade})&=\sum_{(n_M,n_L):\ \min_{\text{assignments}}\max_x\max_t L_x(t)>C_x}w_N(n_M,n_L)
+&&\text{every assignment leaves a phase over},\\
+P(\text{phase change})&=P(\text{overload})-P(\text{upgrade}).
+\end{align*}
+The difference is exact because an upgrade implies an overload: the assignment as connected is one of the
+assignments. A violation of the transformer's capacity always means that some phase is over, because the phase loads
+add up to $L(t)$ and the phase capacities add up to $C$. A phase can be over without a violation, and that is the
+case a phase change solves. With one window, $L(t)$ does not depend on the assignment, so a violation always ends in
+an upgrade.
+
+% ======================================================================================================
+\section{Hosting capacity: why three windows carry about twice as many customers}
+The probabilities above depend on inputs that are hard to pin down, such as the spare capacity of a phase. This
+section shows, step by step, that the comparison between one and three windows does not depend on them.
+
+\subsection*{Step 1: count every load in moderate loads}
+A moderate customer adds $\Delta=I_M-I_S=20$~A, or $V\Delta=4.8$~kW, while its window is open. Measure everything in
+these units:
+\begin{itemize}
+\item the spare capacity of a phase, rounded down to whole moderate loads:
+      $s=\bigl(C_x-V\tfrac{N}{3}I_S\bigr)/(V\Delta)=(240-192)/4.8=10$;
+\item a large customer: $\beta=(I_L-I_S)/\Delta=80/20=4$ moderate loads;
+\item the extra load of the circuit: $U=n_M+\beta\,n_L$ moderate loads.
+\end{itemize}
+Volts, amps and kilowatts drop out. Only $s$, $\beta$, $N$ and the shares $p_M,p_L$ are left.
+
+\subsection*{Step 2: think of bins}
+The DNSP places the moderate and large customers in bins, and each bin can take $s$ moderate loads.
+\begin{itemize}
+\item One window: a bin is a phase, so there are $B=3$ bins.
+\item Three windows: a bin is a relief window of a phase. The two relief windows of a phase never overlap
+      (Section~2.2), so each can use the phase's whole spare capacity. There are $B=3\times2=6$ bins.
+\end{itemize}
+
+\subsection*{Step 3: when an upgrade is needed}
+The best placement fills the bins as evenly as possible. A large customer cannot be split, so some bin holds at
+least $\lceil n_L/B\rceil$ of them. The fullest bin then holds $\max\bigl(\lceil U/B\rceil,\ \beta\lceil n_L/B\rceil\bigr)$
+moderate loads, and the transformer needs an upgrade when this is more than $s$:
+\[
+\text{upgrade}=\begin{cases}
+\text{yes}, & n_M+\beta\,n_L>B\,s\ \ \text{or}\ \ n_L>B\lfloor s/\beta\rfloor,\\
+\text{no}, & \text{otherwise}.
+\end{cases}
+\]
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & $B$ & upgrade when ($s=10$, $\beta=4$)\\
+\midrule
+one window & 3 & $n_M+4n_L>30$ or $n_L>6$\\
+three windows & 6 & $n_M+4n_L>60$ or $n_L>12$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Both limits double, because $B$ doubles. This is the whole result; the remaining steps only turn it into
+probabilities. The condition is the upgrade test of Section~3.2.3 (\texttt{model/three\_phase.py} checks it against
+every split into phases). It fails only when nearly all 120 customers are moderate or large, where the limit of
+$N/3$ customers per phase binds, which has probability below $10^{-31}$.
+
+\subsection*{Step 4: the probability of an upgrade}
+Add up the probabilities of the circuits that meet the condition:
+\[
+P(\text{upgrade})=\sum_{(n_M,n_L):\ n_M+\beta n_L>Bs\ \text{or}\ n_L>B\lfloor s/\beta\rfloor}w_N(n_M,n_L).
+\]
+Without large customers ($p_L=0$), $n_M$ is binomial, $n_M\sim\mathrm{Bin}(N,p_M)$, and
+$P(\text{upgrade})=P(n_M>Bs)$.
+
+\subsection*{Step 5: hosting capacity}
+The hosting capacity $h_B$ is the largest share of moderate customers with $P(\text{upgrade})\le1\%$ ($p_L=0$).
+A binomial count has mean $Np$ and spread $\sqrt{Np(1-p)}$, and its top 1\% lies 2.33 spreads above the mean.
+So $h_B$ is about the share at which the mean plus 2.33 spreads reaches the limit:
+\[
+N h_B+2.33\sqrt{N h_B(1-h_B)}=B s.
+\]
+\begin{itemize}
+\item One window, $Bs=30$: at $h=0.17$ the mean is $20.4$ and the spread $4.1$, so $20.4+2.33\times4.1=30.0$.
+      Hence $h_1\approx17\%$.
+\item Three windows, $Bs=60$: at $h=0.40$ the mean is $48$ and the spread $5.4$, so $48+2.33\times5.4=60.5$.
+      Hence $h_3\approx40\%$.
+\item Ratio: $40/17\approx2.3$.
+\end{itemize}
+
+\subsection*{Step 6: why the ratio is about 2 whatever $s$ is}
+Without the spread term, $h_B\approx Bs/N$, so
+\[
+\frac{h_3}{h_1}\approx\frac{6s/N}{3s/N}=2:
+\]
+$s$ cancels. The spread term is subtracted from the limit, and it takes a bigger share of the smaller one-window
+limit, so the ratio is a little above 2. It moves towards 2 as $s$ grows. The exact binomial values:
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+spare capacity $s$ (moderate loads per phase) & one window $h_1$ & three windows $h_3$ & ratio\\
+\midrule
+3 (14~kW) & 3.5\% & 8.9\% & 2.5\\
+5 (24~kW) & 7.0\% & 17.1\% & 2.4\\
+10 (48~kW, draft value) & 17.1\% & 39.9\% & 2.3\\
+15 (72~kW) & 28.1\% & 65.6\% & 2.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+With large customers the advantage grows, because a large customer cannot be split. One window can place only 6
+large customers, and three windows 12. At $s=10$ the ratio is 2.8 with 0.5\% large customers and 3.5 with 1\%.
+
+% ======================================================================================================
+\section{One window against three in closed form}
+This section starts from every parameter of the model and reduces the comparison to one general formula.
+
+\subsection*{Step 1: all the parameters}
+$N$ customers per transformer ($N/3$ per phase); voltage $V$; currents $I_S,I_M,I_L$; transformer capacity $C$
+($C_x=C/3$ per phase); shares $p_S,p_M,p_L$; and $K=1$ or $3$ windows.
+
+\subsection*{Step 2: reduce them to five numbers}
+As in Section~4, count in moderate loads $\Delta=I_M-I_S$:
+\[
+s=\Bigl\lfloor\frac{C_x-V\tfrac{N}{3}I_S}{V\Delta}\Bigr\rfloor,\qquad \beta=\frac{I_L-I_S}{\Delta},\qquad
+k=\Bigl\lfloor\frac{s}{\beta}\Bigr\rfloor.
+\]
+$s$ is the spare capacity of a bin, $\beta$ the size of a large customer, and $k$ the number of large customers that
+fit in one bin. Today $s=10$, $\beta=4$, $k=2$. Everything below depends only on $N$, $s$, $\beta$, $p_M$ and $p_L$.
+
+\subsection*{Step 3: one counting rule for everything}
+Take a group of $n$ customers whose moderate and large customers can be spread over $b$ bins. As in Section~4, the
+group is over its limit when
+\[
+n_M+\beta\,n_L>b\,s\quad\text{or}\quad n_L>b\,k,
+\]
+and the probability of that is
+\[
+T_b(n)=\sum_{(n_M,n_L):\ n_M+\beta n_L>bs\ \text{or}\ n_L>bk}w_n(n_M,n_L).
+\]
+Every quantity of the model is a $T$; only the group and the number of bins change:
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & group & one window & three windows\\
+\midrule
+a phase is over, as connected & $n=N/3$ & $b=1$ (the phase) & $b=2$ (its two relief windows)\\
+an upgrade is needed & $n=N$ & $b=3$ (three phases) & $b=6$ (three phases $\times$ two relief windows)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Step 4: the three probabilities}
+With $b=1$ for one window and $b=2$ for three windows,
+\begin{align*}
+P(\text{overload})&=1-\bigl(1-T_b(N/3)\bigr)^3,\\
+P(\text{upgrade})&=T_{3b}(N),\\
+P(\text{phase change})&=P(\text{overload})-P(\text{upgrade}).
+\end{align*}
+
+\subsection*{Step 5: what is always true}
+Three windows double $b$, so they double both limits of Step~3. A group that is over with three windows is
+therefore also over with one window, whatever the parameters:
+\[
+T_2(N/3)\le T_1(N/3),\qquad T_6(N)\le T_3(N).
+\]
+So three windows always give fewer overloads and fewer upgrades. Phase changes are a difference of the two and can
+go either way: three windows turn upgrades into phase changes. The total cost still always falls. If a phase change
+costs $c_{pc}$ and an upgrade $c_{up}\ge c_{pc}$,
+\[
+c_{pc}\,P(\text{phase change})+c_{up}\,P(\text{upgrade})=c_{pc}\,P(\text{overload})+(c_{up}-c_{pc})\,P(\text{upgrade}),
+\]
+and both terms are smaller with three windows. So three windows cost less for any prices.
+
+\subsection*{Step 6: the ratio as one formula}
+Now let only one kind of flexible customer be present, with share $p$: moderate ($c=s$) or large ($c=k$). The rule of
+Step~3 becomes ``at least $bc+1$ of them in the group''. When they are rare, this tail is dominated by its first term,
+$P(\text{count}\ge a)\approx\binom{n}{a}p^a(1-p)^{n-a}$. Dividing one window ($b$ bins) by three windows ($2b$ bins)
+gives the general formula
+\[
+R_b(n)=\frac{\binom{n}{bc+1}}{\binom{n}{2bc+1}}\Bigl(\frac{1-p}{p}\Bigr)^{bc}.
+\]
+\begin{itemize}
+\item Upgrades ($n=N$, $b=3$): \quad
+      $\dfrac{P_{\text{one}}(\text{upgrade})}{P_{\text{three}}(\text{upgrade})}\approx
+      \dfrac{\binom{N}{3c+1}}{\binom{N}{6c+1}}\Bigl(\dfrac{1-p}{p}\Bigr)^{3c}$.
+\item Overloads ($n=N/3$, $b=1$): \quad
+      $\dfrac{P_{\text{one}}(\text{overload})}{P_{\text{three}}(\text{overload})}\approx
+      \dfrac{\binom{N/3}{c+1}}{\binom{N/3}{2c+1}}\Bigl(\dfrac{1-p}{p}\Bigr)^{c}$.
+\item Phase changes: an overload needs $c+1$ such customers on one phase, while an upgrade needs $3c+1$ on the
+      circuit. When they are rare, upgrades are far rarer than overloads, so $P(\text{phase change})\approx
+      P(\text{overload})$, and the phase-change ratio is the overload ratio.
+\end{itemize}
+The ratios grow like $(1/p)^{3c}$ and $(1/p)^{c}$: the rarer the flexible customers, and the more of them a bin
+holds, the larger the benefit of three windows.
+
+\textbf{Check against the reference note.} One large customer per phase ($c=1$) and one bin per phase ($b=1$) give
+$R_1(n)=\binom{n}{2}\big/\binom{n}{3}\cdot(1-p)/p=3(1-p)/\bigl((n-2)p\bigr)$. This is the note's $p_2/p_3$; the note
+writes $n-3$, but $\binom{n}{2}/\binom{n}{3}=3/(n-2)$.
+
+\subsection*{Step 7: check against the exact model}
+$N=120$, $s=10$, $\beta=4$ ($k=2$); exact values from \texttt{model/three\_phase.py}:
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+customers & upgrade ratio: exact & formula & overload ratio: exact & formula\\
+\midrule
+large only, $p_L=1\%$ & $6.9\times10^{5}$ & $6.4\times10^{5}$ & 151 & 147\\
+large only, $p_L=0.1\%$ & $6.8\times10^{11}$ & $6.8\times10^{11}$ & $1.5\times10^{4}$ & $1.5\times10^{4}$\\
+moderate only, $p_M=10\%$ & $2.8\times10^{22}$ & $2.2\times10^{22}$ & $7.5\times10^{7}$ & $6.1\times10^{7}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+The formula is close whenever the flexible customers are rare. When they are common (the 30\% moderate share of the
+draft), use the exact sums of Step~4; Step~5 still holds.
+
+\end{document}

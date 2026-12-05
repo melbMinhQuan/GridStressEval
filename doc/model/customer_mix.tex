@@ -1,0 +1,317 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,float,graphicx}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{Customer mix: appliances, probabilities and calculation}
+\author{Minh Quan Nguyen}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Appliances}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Appliance & Current (A)\\
+\midrule
+Level 1 charger (power point, single-phase) & 10\\
+Level 2 charger, single-phase (7.4 kW) & 32\\
+Level 2 charger, three-phase (22 kW) & 32 on each phase\\
+Reverse-cycle air conditioner & 8\\
+Electric heater, portable or fixed & 10\\
+Hot water: electric storage (element), heat pump & $\approx$15, 5\\
+Pool pump & $\approx$5\\
+\bottomrule
+\end{tabular}
+\caption{Extra current on the customer's phase at 230 V \cite{as60038}; Level 1 and heaters: 10 A outlet
+\cite{asnzs3112}; Level 2: 32 A Type 2 \cite{iec62196}; air conditioner: Section~\ref{sec:rc}; $\approx$: typical rating, not yet
+sourced.}
+\end{table}
+
+\section{Probability}
+Australia, start of 2025. $e=1$: home has an EV; $N$: EVs in the home; L1, L2: Level 1, Level 2 charger.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Quantity & Symbol & Value\\
+\midrule
+Home with at least one EV & $P(e=1)$ & 1.93\%\\
+\midrule
+Home with 0 EVs & $P(N=0)$ & 98.07\%\\
+Home with 1 EV & $P(N=1)$ & 1.55\%\\
+Home with 2 EVs & $P(N=2)$ & 0.349\%\\
+Home with 3 EVs & $P(N=3)$ & 0.030\%\\
+\midrule
+EV home that charges at home & $P(\text{home}\mid N\ge1)$ & 93\%\\
+Home with a Level 1 charger & $P(\text{L1})$ & 1.80\%\\
+\quad home with $\ge1$ EV, charges at home & $P(\text{L1}\mid N\ge1,\text{home})$ & 100\%\\
+Home with a Level 2 charger & $P(\text{L2})$ & 1.08\%\\
+\quad home with 1 EV, charges at home & $P(\text{L2}\mid N=1,\text{home})$ & 50\%\\
+\quad home with $\ge2$ EVs, charges at home & $P(\text{L2}\mid N\ge2,\text{home})$ & 100\%\\
+Home with two Level 2 chargers & $P(\text{L2}=2)$ & input\\
+\bottomrule
+\end{tabular}
+\end{table}
+Victoria, all households (owners and renters): air conditioner, electric heater and hot water from the 2021 survey;
+pool, September 2022 (Section~4).
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Quantity & Symbol & Value\\
+\midrule
+Household owns its home & $P(\text{own})$ & 70.5\%\\
+Household rents & $P(\text{rent})$ & 29.5\%\\
+\midrule
+Home with reverse-cycle main AC & $P(\text{RC})$ & 50.0\%\\
+\quad owner home & $P(\text{RC}\mid\text{own})$ & 52.7\%\\
+\quad rented home & $P(\text{RC}\mid\text{rent})$ & 43.6\%\\
+Home with no AC load & $1-P(\text{RC})$ & 50.0\%\\
+\midrule
+Home with an electric heater (portable or fixed) & $P(\text{heater})$ & 14\%\\
+\midrule
+Home with element hot water & $P(\text{element})$ & 15.8\%\\
+\quad owner home & $P(\text{element}\mid\text{own})$ & 14\%\\
+\quad rented home & $P(\text{element}\mid\text{rent})$ & 20\%\\
+Home with heat pump hot water & $P(\text{heat pump})$ & 4.9\%\\
+\quad owner home & $P(\text{heat pump}\mid\text{own})$ & 4\%\\
+\quad rented home & $P(\text{heat pump}\mid\text{rent})$ & 7\%\\
+Home with no electric hot water & $1-P(\text{element})-P(\text{heat pump})$ & 79.3\%\\
+\midrule
+Home with a pool or spa & $P(\text{pool})$ & 7.78\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Customer probability}
+\[
+P_M=\sum_{\substack{\text{all combinations:}\\ I_M\,\le\, I_S+\sum I_i\,<\,I_L}}\ \prod_i P(X_i),\qquad
+P_L=\sum_{\substack{\text{all combinations:}\\ I_S+\sum I_i\,\ge\, I_L}}\ \prod_i P(X_i),\qquad
+P_S=1-P_M-P_L
+\]
+\[
+F(x)=\sum_{\substack{\text{all combinations:}\\ I_S+\sum I_i\,\le\, x}}\ \prod_i P(X_i)
+\]
+\begin{table}[H]
+\centering\small
+\input{figures/tab_mix.tex}
+\caption{Customer mix and phase overload; $I_S=20$, $I_M=60$, $I_L=100$ A; 40 customers, 1000 A.}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_mix_appliances.pdf}
+\caption{CDF of each appliance's current, one customer.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_mix_total.pdf}
+\caption{CDF of one customer's total current, base 20 A included, and of one phase; dashed: 1000 A.}
+\end{figure}
+
+\section{Calculation}
+
+\subsection{EV homes and number of EVs}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+$N_{EV}$: passenger battery EVs, 31 Jan 2025 & 249,448 & \cite{bitre}, Table 4\\
+$H$: households, 2025 (Series II) & 10,622,921 & \cite{abs}\\
+$w_n$: EV homes with $n=1,2,3,4^{+}$ vehicles & 0.34, 0.46, 0.13, 0.07 & \cite{evc25}, p.~9\\
+$q$: two-vehicle EV homes where both are EVs & 0.23 & \cite{evc25}, p.~9\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Home with at least one EV.} Assumption 1: $q$ is the probability that each other car of an EV home is also an
+EV.
+\begin{align*}
+P(e=1)&=\frac{N_{EV}}{H\bigl(w_1(1)+w_2(1+q)+w_3(1+2q)+w_4(1+3q)\bigr)}\\
+&=\frac{249{,}448}{10{,}622{,}921\bigl(0.34(1)+0.46(1.23)+0.13(1.46)+0.07(1.69)\bigr)}\\
+&=\frac{249{,}448}{10{,}622{,}921\,(0.34+0.566+0.190+0.118)}
+=\frac{249{,}448}{10{,}622{,}921\,(1.214)}=0.01934=1.93\%.
+\end{align*}
+
+\textbf{Home with 1, 2 or 3 EVs.}
+\begin{align*}
+P(N=1)&=P(e=1)\bigl(w_1+w_2(1-q)+w_3(1-q)^2+w_4(1-q)^3\bigr)\\
+&=0.01934\bigl(0.34+0.46(0.77)+0.13(0.77)^2+0.07(0.77)^3\bigr)=0.01934(0.8032)=1.55\%,\\
+P(N=2)&=P(e=1)\bigl(w_2q+2w_3q(1-q)+3w_4q(1-q)^2\bigr)\\
+&=0.01934\bigl(0.46(0.23)+2(0.13)(0.23)(0.77)+3(0.07)(0.23)(0.77)^2\bigr)=0.01934(0.1805)=0.349\%,\\
+P(N=3)&=P(e=1)\bigl(w_3q^2+3w_4q^2(1-q)\bigr)\\
+&=0.01934\bigl(0.13(0.23)^2+3(0.07)(0.23)^2(0.77)\bigr)=0.01934(0.0154)=0.030\%,\\
+P(N=0)&=1-P(e=1)=1-0.01934=98.07\%.
+\end{align*}
+
+\subsection{Chargers}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llp{5.6cm}@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+EV owners who can charge at home & 0.93 & \cite{evc25}, p.~11\\
+Home-charging EV homes with a dedicated (L2) charger & 0.50 & \cite{evc24}, p.~9 (``approximately half'');
+\cite{evc25}, p.~11 (``more than half'')\\
+The rest charge from a standard outlet (L1) & & \cite{evc25}, p.~11, footnote 1\\
+\bottomrule
+\end{tabular}
+\end{table}
+Assumption 2: an EV home that charges at home and has one EV always has a Level 1 charger, and has one Level 2
+charger with probability 0.50. EV homes that do not charge at home have no charger, and the share that charges at
+home is the same for one EV and for two or more.
+
+Assumption 3: an EV home that charges at home and has two or more EVs always has one Level 2 charger, and a Level 1
+charger by default. Whether it has more than one Level 2 charger, or uses them at the same time, is not known:
+$P(\text{L2}=2)$ is an input.
+\begin{align*}
+P(\text{home}\mid N\ge1)&=0.93,\qquad P(\text{L1}\mid N\ge1,\text{home})=1,\\
+P(\text{L2}\mid N=1,\text{home})&=0.50,\qquad P(\text{L2}\mid N\ge2,\text{home})=1,\\
+P(N\ge2)&=P(e=1)-P(N=1)=0.01934-0.01554=0.0038,\\
+P(\text{L1})&=P(N\ge1)\,P(\text{home}\mid N\ge1)\,P(\text{L1}\mid N\ge1,\text{home})=0.01934(0.93)(1)=0.0180=1.80\%,\\
+P(\text{L2})&=P(\text{home}\mid N\ge1)\\
+&\quad\times\bigl(P(N=1)\,P(\text{L2}\mid N=1,\text{home})+P(N\ge2)\,P(\text{L2}\mid N\ge2,\text{home})\bigr)\\
+&=0.93\bigl(0.01554(0.50)+0.0038(1)\bigr)=0.0108=1.08\%,\\
+P(\text{L2}&=2):\ \text{input}.
+\end{align*}
+Current: one EV charges on one charger at a time. Home with 1 EV, Level 1 only: 10 A; with Level 1 and Level 2: 32 A.
+Home with $\ge2$ EVs: $10+32=42$ A, or $32+32=64$ A with two Level 2 chargers.
+
+\subsection{Households and tenure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+Victorian households, 2021 and 2046 (Series II) & 2,540,500 and 3,772,200 & \cite{abs}\\
+Owned (outright or with a mortgage) and rented, 2021 & 1,631,388 and 681,419 & \cite{census21}\\
+\bottomrule
+\end{tabular}
+\end{table}
+Assumption 4: households grow at a constant rate between 2021 and 2046; dwellings of other or not stated tenure split
+like the rest.
+\begin{align*}
+H(y)&=2{,}540{,}500\Bigl(\frac{3{,}772{,}200}{2{,}540{,}500}\Bigr)^{(y-2021)/25},\qquad H(2022)=2{,}580{,}989,\\
+P(\text{own})&=\frac{1{,}631{,}388}{1{,}631{,}388+681{,}419}=0.705,\qquad P(\text{rent})=1-P(\text{own})=0.295.
+\end{align*}
+
+\subsection{Reverse-cycle air conditioner}\label{sec:rc}
+Online survey of 1,500 Victorian home owners in areas with mains gas and 472 landlords, 22 July to 2 August 2021,
+weighted to the ABS Census \cite{jws}, p.~6.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{8.2cm}ll@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+Owners: reverse-cycle is the most used cooling system (split 46, ducted 9, multi-split 5, window/wall 2\%) & 62\% of
+1,275 & \cite{jws}, Q15, p.~40\\
+Owners with reverse-cycle room units & 52\% & \cite{jws}, Q13, p.~39\\
+Rental homes with reverse-cycle room units & 43\% & \cite{jws}, I10, p.~87\\
+\bottomrule
+\end{tabular}
+\end{table}
+Assumption 5: in rental homes, reverse-cycle is the main system in the same proportion to owners' homes as the room
+units, 43 against 52.
+\begin{align*}
+P(\text{RC}\mid\text{own})&=0.62\,\frac{1{,}275}{1{,}500}=0.527,\qquad
+P(\text{RC}\mid\text{rent})=0.527\,\frac{43}{52}=0.436,\\
+P(\text{RC})&=P(\text{own})\,P(\text{RC}\mid\text{own})+P(\text{rent})\,P(\text{RC}\mid\text{rent})
+=0.705(0.527)+0.295(0.436)=0.500=50.0\%.
+\end{align*}
+For comparison, all Victorian households in 2014: reverse-cycle main system 37.7\% \cite{abs4602}, Table 5.
+
+Current: median rated power input of the 3,278 single-phase reverse-cycle models registered in Australia
+\cite{gems}, cooling 1,893 W and heating 1,920 W; $1{,}893/230=8.2$ A and $1{,}920/230=8.3$ A, taken as 8 A.
+
+\subsection{Electric heater}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+Owners: portable, fixed electric heater & 11\%, 3\% & \cite{jws}, Q13, p.~39\\
+Rental homes: portable, fixed electric heater & 1\%, 3\% & \cite{jws}, I10, p.~87\\
+\bottomrule
+\end{tabular}
+\end{table}
+Assumption 6: no home has both a portable and a fixed heater, and tenants own portable heaters at the owners' rate (the
+landlords' answer covers only the appliances that come with the property; fixed heaters are 3\% in both).
+\[
+P(\text{heater})=0.11+0.03=0.14=14\%.
+\]
+
+\subsection{Hot water}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{8.2cm}ll@{}}
+\toprule
+Input & Value & Source\\
+\midrule
+Owners: gas, electric storage, solar, heat pump, other, not sure & 63, 14, 11, 4, 1, 7\% & \cite{jws}, Q24, p.~67\\
+Rental homes: gas, electric storage, solar, heat pump, other, not sure & 47, 20, 9, 7, 1, 16\% & \cite{jws}, I12,
+p.~89\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Element.} $P(\text{element})=P(\text{own})\,P(\text{element}\mid\text{own})+P(\text{rent})\,
+P(\text{element}\mid\text{rent})=0.705(0.14)+0.295(0.20)=0.158=15.8\%$ (2021).
+
+\textbf{Heat pump.} $P(\text{heat pump})=P(\text{own})\,P(\text{heat pump}\mid\text{own})+P(\text{rent})\,
+P(\text{heat pump}\mid\text{rent})=0.705(0.04)+0.295(0.07)=0.049=4.9\%$ (2021). Heat pumps have grown since:
+Victorian installations with STCs rose from 98,445 by the end of 2021 to 287,881 by the end of 2025 \cite{cer}.
+
+Solar hot water is taken as no electric load: most Victorian solar water heaters are gas-boosted, 318,915 solar-gas
+against 31,706 solar-electric in 2025 \cite{rbs}. No electric load: $100-15.8-4.9=79.3\%$.
+
+\subsection{Pool}
+\[
+P(\text{pool})=\frac{\text{private pools and spas, September 2022}}{H(2022)}=\frac{200{,}783}{2{,}580{,}989}
+=0.0778=7.78\%.
+\]
+Pools from the council registers, unregistered ones included \cite{vago}, p.~13; spas are counted as pools, p.~9.
+
+\begin{thebibliography}{99}\small
+\bibitem{bitre} Bureau of Infrastructure and Transport Research Economics (2025), \emph{Road Vehicles, Australia,
+January 2025}, Table 4 (\texttt{source/BITRE-Road-vehicles-Australia-January-2025--september2025--pdf.pdf}).
+\bibitem{abs} Australian Bureau of Statistics (2024), \emph{Household and Family Projections, Australia, 2021--2046},
+Projected households, Australia and Victoria, Series II.
+\bibitem{evc25} Electric Vehicle Council and ITLS (2025), \emph{EV Ownership Survey 2025}, 2nd edition; PDF pages
+(\texttt{source/2025-Ownership-Survey.pdf}).
+\bibitem{evc24} Electric Vehicle Council and ITLS (2025), \emph{EVC--ITLS EV Ownership Survey}, 1st edition, February
+2025; PDF pages (\texttt{source/20250211-EV-Ownership-Survey.pdf}).
+\bibitem{jws} JWS Research (2021), \emph{Household energy preferences: Research report}, prepared for the Department
+of Environment, Land, Water and Planning, Victoria, August 2021; tabled in the Parliament of Victoria
+(\texttt{source/JWS-2021-DELWP-Household-energy-preferences.pdf}).
+\bibitem{abs4602} Australian Bureau of Statistics (2014), \emph{Environmental Issues: Energy Use and Conservation,
+March 2014}, cat.\ no.\ 4602.0.55.001, Table 5, Victoria
+(\texttt{source/ABS-4602.0.55.001-Energy-Use-and-Conservation-Mar2014.xls}).
+\bibitem{gems} Department of Climate Change, Energy, the Environment and Water (2026), \emph{Energy Rating Data for
+household appliances: Labelled Products, Air Conditioners}, data.gov.au, 24 November 2026; models with jurisdiction
+Australia (\texttt{source/EnergyRating-air-conditioners-2026-11-24.csv}).
+\bibitem{vago} Victorian Auditor-General's Office (2023), \emph{Regulating Private Pool and Spa Safety}, tabled
+22 February 2023 (\texttt{source/VAGO-2023-Regulating-private-pool-and-spa-safety.pdf}).
+\bibitem{census21} Australian Bureau of Statistics (2022), \emph{2021 Census QuickStats: Victoria}, occupied private
+dwellings by tenure type.
+\bibitem{cer} Clean Energy Regulator (2026), \emph{Small-scale installation postcode data}, air source heat pump
+installations, Victorian postcodes 3000--3999 and 8000--8999
+(\texttt{source/CER-air-source-heat-pump-installations-by-postcode-2001-Sep2026.csv}).
+\bibitem{rbs} EnergyConsult for the Department of Industry, Science, Energy and Resources (2022), \emph{2021
+Residential Baseline Study for Australia and New Zealand for 2000 to 2040}, output tables, Victoria, 2025
+(\texttt{source/2021-RBS-OutputTables-AU.xlsx}).
+\bibitem{iec62196} IEC 62196-2, Type 2 connector: up to 32 A, single- or three-phase.
+\bibitem{as60038} AS 60038, Standard voltages: 230 V.
+\bibitem{asnzs3112} AS/NZS 3112, Plugs and socket-outlets: 10 A.
+\end{thebibliography}
+
+\end{document}
